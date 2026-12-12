@@ -13,6 +13,7 @@ namespace SkyForge.Models.CompanyModel
     public enum TradeType
     {
         Retailer,
+        HMS,
         Pharmacy,
         Other
     }

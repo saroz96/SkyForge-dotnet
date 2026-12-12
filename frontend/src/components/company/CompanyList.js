@@ -141,6 +141,8 @@ const CompanyList = ({ companies, onCompanyClick, isAdminOrSupervisor }) => {
           
           if (tradeType === 'Retailer') {
             defaultPath = '/retailerDashboard/indexv1';
+          } else if (tradeType === 'HMS') {
+            defaultPath = '/hms/dashboard';
           } else if (tradeType === 'Pharmacy') {
             defaultPath = '/pharmacy/dashboard';
           }

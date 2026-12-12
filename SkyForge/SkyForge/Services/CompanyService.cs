@@ -109,6 +109,7 @@ namespace SkyForge.Services
                 if (string.IsNullOrEmpty(company.TradeType.ToString()))
                 {
                     company.TradeType = TradeType.Retailer;
+                    company.TradeType = TradeType.HMS;
                 }
 
                 // Generate notification emails

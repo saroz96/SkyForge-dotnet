@@ -181,7 +181,20 @@ const Header = () => {
   const displayFiscalYear = isFresh ? fiscalYear : headerDraftSave?.fiscalYear || fiscalYear;
 
   // Fallback: If we still don't have user data, use Redux userInfo
-  const finalUser = displayUser || userInfo || currentUser || {};
+  // const finalUser = displayUser || userInfo || currentUser || {};
+
+  // AFTER (fixed)
+  const finalUser = {
+    ...(currentUser || {}),
+    ...(userInfo || {}),
+    ...(displayUser || {}),
+    // Explicitly prefer the first NON-EMPTY name
+    name:
+      (displayUser?.name && displayUser.name.trim()) ||
+      (userInfo?.name && userInfo.name.trim()) ||
+      (currentUser?.name && currentUser.name.trim()) ||
+      '',
+  };
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -218,16 +231,43 @@ const Header = () => {
       </div>
     );
   }
-
   console.log('=== HEADER DEBUG ===');
-console.log('headerDraftSave:', headerDraftSave);
-console.log('headerDraftSave?.user:', headerDraftSave?.user);
-console.log('user (local state):', user);
-console.log('userInfo (Redux):', userInfo);
-console.log('currentUser (AuthContext):', currentUser);
-console.log('finalUser:', finalUser);
-console.log('displayUser:', displayUser);
-console.log('displayUser.name:', JSON.stringify(displayUser?.name));
+  console.log('headerDraftSave:', headerDraftSave);
+  console.log('headerDraftSave?.user:', headerDraftSave?.user);
+  console.log('user (local state):', user);
+  console.log('userInfo (Redux):', userInfo);
+  console.log('currentUser (AuthContext):', currentUser);
+  console.log('finalUser:', finalUser);
+  console.log('displayUser:', displayUser);
+  console.log('displayUser.name:', JSON.stringify(displayUser?.name));
+
+  // --- NEW DIAGNOSTIC LOGS ---
+  console.log('FULL displayUser object:', JSON.stringify(displayUser, null, 2));
+  console.log('FULL headerDraftSave.user:', JSON.stringify(headerDraftSave?.user, null, 2));
+  console.log('FULL userInfo (Redux):', JSON.stringify(userInfo, null, 2));
+  console.log('FULL currentUser (AuthContext):', JSON.stringify(currentUser, null, 2));
+  console.log('FULL user (local state):', JSON.stringify(user, null, 2));
+
+  // --- KEY INSPECTION (this is the most important one) ---
+  console.log('KEYS in displayUser:', displayUser ? Object.keys(displayUser) : 'null');
+  console.log('KEYS in userInfo:', userInfo ? Object.keys(userInfo) : 'null');
+  console.log('KEYS in currentUser:', currentUser ? Object.keys(currentUser) : 'null');
+  console.log('KEYS in headerDraftSave?.user:', headerDraftSave?.user ? Object.keys(headerDraftSave.user) : 'null');
+
+  // --- Check specific name field candidates ---
+  const nameCandidates = ['name', 'Name', 'username', 'userName', 'fullName', 'full_name', 'user_name', 'displayName'];
+  console.log('Name field values in displayUser:');
+  nameCandidates.forEach(field => {
+    console.log(`  displayUser?.${field} =`, JSON.stringify(displayUser?.[field]));
+  });
+  console.log('Name field values in userInfo:');
+  nameCandidates.forEach(field => {
+    console.log(`  userInfo?.${field} =`, JSON.stringify(userInfo?.[field]));
+  });
+  console.log('Name field values in currentUser:');
+  nameCandidates.forEach(field => {
+    console.log(`  currentUser?.${field} =`, JSON.stringify(currentUser?.[field]));
+  });
 
   if (error && !headerDraftSave) {
     return (
@@ -1002,7 +1042,7 @@ console.log('displayUser.name:', JSON.stringify(displayUser?.name));
     <div className='header-container'>
       <Footer
         currentCompanyName={displayCompanyData.name}
-        user={displayUser}
+        user={finalUser}
         currentFiscalYear={displayFiscalYear}
         company={displayCompanyData}
       />

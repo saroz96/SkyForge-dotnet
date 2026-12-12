@@ -1,0 +1,348 @@
+/* ============================================
+   HMS Consultation Workspace
+   ============================================ */
+
+/* ─── Main layout: sidebar + content ─── */
+.hms-consult-layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .hms-consult-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ─── Patient banner at top ─── */
+.hms-patient-banner {
+  background: linear-gradient(135deg, #0e7490 0%, #0891b2 100%);
+  color: #fff;
+  padding: 16px 20px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  box-shadow: 0 4px 12px rgba(14, 116, 144, 0.2);
+  flex-wrap: wrap;
+}
+
+.hms-patient-banner-name {
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.hms-patient-banner-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 13px;
+  opacity: 0.95;
+}
+
+.hms-patient-banner-sub span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hms-patient-banner-alert {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.hms-patient-banner-alert.danger {
+  background: rgba(220, 38, 38, 0.9);
+}
+
+/* ─── Sidebar (patient history) ─── */
+.hms-history-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: sticky;
+  top: 16px;
+}
+
+.hms-history-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.hms-history-card-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #475569;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.hms-history-item {
+  padding: 6px 0;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 12px;
+}
+
+.hms-history-item:last-child {
+  border-bottom: none;
+}
+
+.hms-history-item-date {
+  font-size: 10px;
+  color: #94a3b8;
+  margin-bottom: 2px;
+}
+
+.hms-history-item-main {
+  color: #0f172a;
+  font-weight: 500;
+}
+
+.hms-history-item-sub {
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.hms-allergy-tag {
+  display: inline-block;
+  background: #fee2e2;
+  color: #991b1b;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  margin: 2px 4px 2px 0;
+}
+
+.hms-history-empty {
+  color: #94a3b8;
+  font-size: 11px;
+  font-style: italic;
+  padding: 6px 0;
+}
+
+/* ─── Vitals panel ─── */
+.hms-vitals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px;
+}
+
+.hms-vital-field {
+  display: flex;
+  flex-direction: column;
+}
+
+.hms-vital-label {
+  font-size: 11px;
+  color: #64748b;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.hms-vital-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hms-vital-input {
+  padding: 6px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 13px;
+  width: 100%;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.hms-vital-input:focus {
+  outline: none;
+  border-color: #0e7490;
+  box-shadow: 0 0 0 3px rgba(14, 116, 144, 0.1);
+}
+
+.hms-vital-unit {
+  font-size: 10px;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+/* Vitals summary (read-only display) */
+.hms-vitals-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 13px;
+  align-items: center;
+}
+
+.hms-vitals-summary-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.hms-vitals-summary-label {
+  font-size: 10px;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.hms-vitals-summary-value {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.hms-vitals-bmi {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 12px;
+  align-self: center;
+}
+.hms-vitals-bmi.normal    { background: #dcfce7; color: #166534; }
+.hms-vitals-bmi.overweight { background: #fef3c7; color: #92400e; }
+.hms-vitals-bmi.obese     { background: #fee2e2; color: #991b1b; }
+.hms-vitals-bmi.under     { background: #dbeafe; color: #1e40af; }
+
+/* ─── Clinical notes form ─── */
+.hms-clinical-section {
+  margin-bottom: 20px;
+}
+
+.hms-clinical-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0e7490;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 6px;
+}
+
+.hms-clinical-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 13px;
+  font-family: inherit;
+  color: #0f172a;
+  resize: vertical;
+  min-height: 60px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.hms-clinical-textarea:focus {
+  outline: none;
+  border-color: #0e7490;
+  box-shadow: 0 0 0 3px rgba(14, 116, 144, 0.1);
+}
+
+.hms-clinical-textarea::placeholder {
+  color: #94a3b8;
+  font-style: italic;
+}
+
+/* ─── Finalize action bar ─── */
+.hms-consult-actionbar {
+  position: sticky;
+  bottom: 0;
+  background: #fff;
+  border-top: 1px solid #e2e8f0;
+  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+  border-radius: 0 0 10px 10px;
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
+  z-index: 10;
+}
+
+.hms-consult-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.hms-consult-status .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.hms-consult-status .dot.draft      { background: #d97706; }
+.hms-consult-status .dot.finalized  { background: #16a34a; }
+
+/* ─── Finalized banner ─── */
+.hms-finalized-banner {
+  background: #dcfce7;
+  border: 1px solid #bbf7d0;
+  border-radius: 10px;
+  padding: 14px 18px;
+  color: #166534;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ─── Responsive tweaks ─── */
+@media (max-width: 700px) {
+  .hms-vitals-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .hms-patient-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.rx-print { font-family: 'Times New Roman', serif; color: #000; padding: 24px; background: white; }
+.rx-print header { border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 16px; }
+.rx-print header h1 { font-size: 20px; margin: 0 0 4px; }
+.rx-print section { margin-bottom: 16px; }
+.rx-print h2 { font-size: 14px; text-transform: uppercase; margin: 12px 0 6px; letter-spacing: 0.05em; }
+.rx-print .rx-item { margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px dotted #999; }
+.rx-print .rx-instructions { font-style: italic; color: #333; margin-top: 4px; }
+.rx-print footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid #000; font-size: 12px; }
+.rx-print .rx-signature { margin-top: 24px; text-align: right; font-weight: 600; }
+.rx-print .rx-validity { margin-top: 12px; font-size: 11px; color: #555; }
+
+@media print {
+  body * { visibility: hidden; }
+  #rx-print-area, #rx-print-area * { visibility: visible; }
+  #rx-print-area { position: absolute; left: 0; top: 0; width: 100%; }
+  .hms-modal-footer, .hms-modal-header { display: none !important; }
+}

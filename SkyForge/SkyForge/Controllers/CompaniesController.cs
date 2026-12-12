@@ -445,6 +445,7 @@ namespace SkyForge.Controllers
                 if (!Enum.TryParse<TradeType>(request.TradeType, true, out tradeTypeEnum))
                 {
                     tradeTypeEnum = TradeType.Retailer; // Default
+                    tradeTypeEnum = TradeType.HMS;
                 }
 
                 // Create the company entity
@@ -933,6 +934,7 @@ namespace SkyForge.Controllers
             return tradeType switch
             {
                 TradeType.Retailer => "/retailerDashboard/indexv1",
+                TradeType.HMS => "/hms/dashboard",
                 TradeType.Pharmacy => "/pharmacyDashboard",
                 _ => "/dashboard"
             };

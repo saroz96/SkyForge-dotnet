@@ -1,4 +1,6 @@
 ﻿using SkyForge.Models.Retailer;
+using SkyForge.Dto.RetailerDto;
+using SkyForge.Models.Shared;
 
 namespace SkyForge.Services.Retailer.RetailerDashboardServices
 {
@@ -6,6 +8,17 @@ namespace SkyForge.Services.Retailer.RetailerDashboardServices
     {
         Task<DashboardResponse> GetDashboardDataAsync(Guid companyId, string currentCompanyName, string? fiscalYearJson);
         Task<List<TopItemDto>> GetTopItemsByTransactionAsync(Guid companyId, DateTime startDate, DateTime endDate, int topCount = 10);
+        // Task<TrendChartData> GetSalesVsPurchaseTrendAsync(
+        //     Guid companyId,
+        //     DateTime startDate,
+        //     DateTime endDate,
+        //     DateFormatEnum? dateFormat);
+
+        Task<TrendChartData> GetSalesVsPurchaseTrendAsync(
+            Guid companyId,
+            DateTime startDate,
+            DateTime endDate);
+            
         Task<List<TopItemDto>> GetTopItemsByRevenueAsync(Guid companyId, DateTime startDate, DateTime endDate, int topCount = 10);
         Task<List<TopItemDto>> GetTopItemsByFrequencyAsync(Guid companyId, DateTime startDate, DateTime endDate, int topCount = 10);
         Task<List<TopAccountDto>> GetTopCustomersByPurchaseAsync(Guid companyId, DateTime startDate, DateTime endDate, int topCount = 10);

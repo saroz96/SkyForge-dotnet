@@ -156,6 +156,7 @@ import RegisterDevice from './components/credential/RegisterDevice';
 import PendingApproval from './components/credential/PendingApproval';
 import DeviceApprovalQueue from './components/systemOwner/pages/DeviceApprovalQueue';
 import ApprovedDevices from './components/company/ApprovedDevices';
+import hmsRoutes from './routes/HmsRoutes';
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL ||
   (process.env.NODE_ENV === 'production' ? 'https://api.amsacc.com' : 'http://localhost:5142');
@@ -1256,6 +1257,10 @@ function AppContent() {
 
             < Route path="/unauthorized" element={<Unauthorized />} />
             <Route path="*" element={<Navigate to="/" replace />} />
+
+            {hmsRoutes.map((route) => (
+              <Route key={route.path} path={route.path} element={route.element} />
+            ))}
           </Routes>
         </PageNotRefreshProvider>
       </BackgroundWrapper>

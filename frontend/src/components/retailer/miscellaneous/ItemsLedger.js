@@ -243,10 +243,10 @@ const ItemsLedger = () => {
             case 'SlRt':
                 route = `/retailer/sales-return/edit/${entry.transactionId}`;
                 break;
-            case 'xcess':
-            case 'short':
-                route = `/retailer/stock-adjustments/edit/${entry.transactionId}`;
-                break;
+            // case 'xcess':
+            // case 'short':
+            //     route = `/retailer/stock-adjustments/edit/${entry.transactionId}`;
+            //     break;
             default:
                 console.log('No edit route for transaction type:', entry.typeDisplay);
                 return;

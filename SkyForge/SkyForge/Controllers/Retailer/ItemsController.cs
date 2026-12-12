@@ -1781,6 +1781,7 @@ namespace SkyForge.Controllers.Retailer
                             Id = se.Id,
                             ItemId = se.ItemId,
                             Date = se.Date,
+                            NepaliDate = se.NepaliDate,
                             Quantity = se.Quantity,
                             BillQty = se.BillQty,
                             ActualQty = se.ActualQty,

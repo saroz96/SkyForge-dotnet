@@ -32,6 +32,13 @@ using System.Text.Json;
 using SkyForge.Models.Retailer.SalesQuotationModel;
 using SkyForge.Models.Audit;
 using SkyForge.Models.Retailer.CashCounterModel;
+using SkyForge.Models.Hms.PatientModel;
+using SkyForge.Models.Hms.DoctorModel;
+using SkyForge.Models.Hms.AppointmentModel;
+using SkyForge.Models.Hms.EncounterModel;
+using SkyForge.Models.Hms.DiagnosisModel;
+using SkyForge.Models.Hms.PrescriptionModel;
+
 namespace SkyForge.Data
 {
     public class ApplicationDbContext : DbContext
@@ -117,6 +124,50 @@ namespace SkyForge.Data
         public DbSet<DutySchedule> DutySchedules { get; set; }
 
         public DbSet<AccountShareToken> AccountShareTokens { get; set; }
+
+
+        // HMS — Patient
+        public DbSet<Patient> Patients { get; set; }
+        public DbSet<PatientContact> PatientContacts { get; set; }
+        public DbSet<PatientAddress> PatientAddresses { get; set; }
+        public DbSet<PatientEmergencyContact> PatientEmergencyContacts { get; set; }
+        public DbSet<PatientGuardian> PatientGuardians { get; set; }
+        public DbSet<PatientAllergy> PatientAllergies { get; set; }
+        public DbSet<PatientAllergyComposition> PatientAllergyCompositions { get; set; }
+        public DbSet<PatientChronicCondition> PatientChronicConditions { get; set; }
+        public DbSet<PatientMedication> PatientMedications { get; set; }
+        public DbSet<PatientDiagnosis> PatientDiagnoses { get; set; }
+        public DbSet<PatientDocument> PatientDocuments { get; set; }
+        public DbSet<PatientConsent> PatientConsents { get; set; }
+        public DbSet<PatientIdentifier> PatientIdentifiers { get; set; }
+        public DbSet<PatientMergeLog> PatientMergeLogs { get; set; }
+        public DbSet<PatientAuditLog> PatientAuditLogs { get; set; }
+        public DbSet<UhidSequence> UhidSequences { get; set; }
+
+
+        // HMS — Doctors
+        public DbSet<Doctor> Doctors { get; set; }
+        public DbSet<DoctorSchedule> DoctorSchedules { get; set; }
+        public DbSet<DoctorLeave> DoctorLeaves { get; set; }
+        public DbSet<DoctorDepartment> DoctorDepartments { get; set; }
+        public DbSet<Department> Departments { get; set; }
+        public DbSet<DoctorCommissionRule> DoctorCommissionRules { get; set; }
+        public DbSet<DoctorDocument> DoctorDocuments { get; set; }
+
+        // HMS — Appointments & Queue
+        public DbSet<Appointment> Appointments { get; set; }
+        public DbSet<QueueToken> QueueTokens { get; set; }
+        public DbSet<AppointmentAuditLog> AppointmentAuditLogs { get; set; }
+
+        public DbSet<Encounter> Encounters { get; set; }
+        public DbSet<VitalSigns> VitalSigns { get; set; }
+
+        public DbSet<DiagnosisCode> DiagnosisCodes { get; set; }
+        public DbSet<EncounterDiagnosis> EncounterDiagnoses { get; set; }
+        public DbSet<Medication> Medications { get; set; }
+        public DbSet<Prescription> Prescriptions { get; set; }
+        public DbSet<PrescriptionItem> PrescriptionItems { get; set; }
+        public DbSet<PrescriptionSequence> PrescriptionSequences { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -919,35 +970,6 @@ namespace SkyForge.Data
                       .HasPrecision(18, 2);
             });
 
-            // Configure User entity
-            // modelBuilder.Entity<User>(entity =>
-            // {
-            //     entity.HasIndex(e => e.Email).IsUnique();
-            //     entity.Property(e => e.Email).IsRequired().HasMaxLength(100);
-            //     entity.Property(e => e.Name).IsRequired().HasMaxLength(200);
-
-            //     // Configure MenuPermissions JSON with value comparer
-            //     entity.Property(e => e.MenuPermissions)
-            //         .HasDefaultValueSql("'{}'::jsonb")
-            //         .HasConversion(
-            //             v => JsonSerializer.Serialize(v, (JsonSerializerOptions)null),
-            //             v => JsonSerializer.Deserialize<Dictionary<string, bool>>(v, (JsonSerializerOptions)null) ?? new Dictionary<string, bool>())
-            //         .Metadata.SetValueComparer(dictionaryStringBoolComparer);
-
-            //     // Configure self-referencing relationship (GrantedBy)
-            //     entity.HasOne(u => u.GrantedBy)
-            //         .WithMany()
-            //         .HasForeignKey(u => u.GrantedById)
-            //         .OnDelete(DeleteBehavior.Restrict);
-
-            //     // Configure complex types
-            //     entity.OwnsOne(u => u.Preferences);
-            //     entity.OwnsOne(u => u.AttendanceSettings, attendance =>
-            //     {
-            //         attendance.OwnsOne(a => a.LastKnownLocation);
-            //     });
-            // });
-
             modelBuilder.Entity<User>(entity =>
             {
                 // Existing unique index on Email
@@ -1286,65 +1308,6 @@ namespace SkyForge.Data
                       .HasForeignKey(e => e.FiscalYearId)
                       .OnDelete(DeleteBehavior.Restrict);
             });
-
-            // modelBuilder.Entity<Category>(entity =>
-            // {
-            //     entity.HasIndex(e => new { e.Name, e.CompanyId })
-            //           .IsUnique();
-
-            //     entity.HasOne(e => e.Company)
-            //           .WithMany()
-            //           .HasForeignKey(e => e.CompanyId)
-            //           .OnDelete(DeleteBehavior.Restrict);
-
-            //     entity.Property(e => e.CreatedAt)
-            //           .HasDefaultValueSql("timezone('utc', now())");
-            // });
-
-            // // ItemCompany configuration
-            // modelBuilder.Entity<ItemCompany>(entity =>
-            // {
-            //     entity.HasIndex(e => new { e.Name, e.CompanyId })
-            //           .IsUnique();
-
-            //     entity.HasOne(e => e.Company)
-            //           .WithMany()
-            //           .HasForeignKey(e => e.CompanyId)
-            //           .OnDelete(DeleteBehavior.Restrict);
-
-            //     entity.Property(e => e.CreatedAt)
-            //           .HasDefaultValueSql("timezone('utc', now())");
-            // });
-
-            // // MainUnit configuration
-            // modelBuilder.Entity<MainUnit>(entity =>
-            // {
-            //     entity.HasIndex(e => new { e.Name, e.CompanyId })
-            //           .IsUnique();
-
-            //     entity.HasOne(e => e.Company)
-            //           .WithMany()
-            //           .HasForeignKey(e => e.CompanyId)
-            //           .OnDelete(DeleteBehavior.Restrict);
-
-            //     entity.Property(e => e.CreatedAt)
-            //           .HasDefaultValueSql("timezone('utc', now())");
-            // });
-
-            // // Unit configuration
-            // modelBuilder.Entity<Unit>(entity =>
-            // {
-            //     entity.HasIndex(e => new { e.Name, e.CompanyId })
-            //           .IsUnique();
-
-            //     entity.HasOne(e => e.Company)
-            //           .WithMany()
-            //           .HasForeignKey(e => e.CompanyId)
-            //           .OnDelete(DeleteBehavior.Restrict);
-
-            //     entity.Property(e => e.CreatedAt)
-            //           .HasDefaultValueSql("timezone('utc', now())");
-            // });
 
             // Category
             modelBuilder.Entity<Category>(entity =>
@@ -2388,31 +2351,6 @@ namespace SkyForge.Data
             });
 
             // Configure CashCounterSalesBill
-            // modelBuilder.Entity<CashCounterSalesBill>(entity =>
-            // {
-            //     entity.HasKey(e => e.Id);
-            //     entity.Property(e => e.Amount).HasPrecision(18, 2);
-            //     entity.Property(e => e.PaymentMode).HasMaxLength(20);
-
-            //     entity.HasOne(e => e.Session)
-            //         .WithMany() // If you want navigation, add: .WithMany(s => s.SalesBills)
-            //         .HasForeignKey(e => e.SessionId)
-            //         .OnDelete(DeleteBehavior.Cascade);
-
-            //     // Indexes for performance
-            //     entity.HasIndex(e => e.SessionId)
-            //         .HasDatabaseName("IX_CashCounterSalesBill_SessionId");
-
-            //     entity.HasIndex(e => e.SalesBillId)
-            //         .HasDatabaseName("IX_CashCounterSalesBill_SalesBillId");
-
-            //     // Unique constraint to prevent duplicate bills in the same session
-            //     entity.HasIndex(e => new { e.SessionId, e.SalesBillId })
-            //         .IsUnique()
-            //         .HasDatabaseName("IX_CashCounterSalesBill_Session_SalesBill");
-            // });
-
-            // Configure CashCounterSalesBill
             modelBuilder.Entity<CashCounterSalesBill>(entity =>
             {
                 entity.HasKey(e => e.Id);
@@ -2438,31 +2376,6 @@ namespace SkyForge.Data
                     .IsUnique()
                     .HasDatabaseName("IX_CashCounterSalesBill_Session_SalesBill");
             });
-
-            // Configure CashCounterSalesReturn
-            // modelBuilder.Entity<CashCounterSalesReturn>(entity =>
-            // {
-            //     entity.HasKey(e => e.Id);
-            //     entity.Property(e => e.Amount).HasPrecision(18, 2);
-            //     entity.Property(e => e.PaymentMode).HasMaxLength(20);
-
-            //     entity.HasOne(e => e.Session)
-            //         .WithMany() // You can add navigation if needed
-            //         .HasForeignKey(e => e.SessionId)
-            //         .OnDelete(DeleteBehavior.Cascade);
-
-            //     // Indexes for performance
-            //     entity.HasIndex(e => e.SessionId)
-            //         .HasDatabaseName("IX_CashCounterSalesReturn_SessionId");
-
-            //     entity.HasIndex(e => e.SalesReturnId)
-            //         .HasDatabaseName("IX_CashCounterSalesReturn_SalesReturnId");
-
-            //     // Unique constraint to prevent duplicate returns in the same session
-            //     entity.HasIndex(e => new { e.SessionId, e.SalesReturnId })
-            //         .IsUnique()
-            //         .HasDatabaseName("IX_CashCounterSalesReturn_Session_SalesReturn");
-            // });
 
             // Configure CashCounterSalesReturn
             modelBuilder.Entity<CashCounterSalesReturn>(entity =>
@@ -2694,6 +2607,447 @@ namespace SkyForge.Data
 
                 entity.Property(e => e.CreatedBy)
                 .HasMaxLength(100);
+            });
+
+            // ============ HMS: Patient ============
+            modelBuilder.HasPostgresExtension("pg_trgm");   // for trigram indexes; remove if not on Postgres
+
+            // modelBuilder.Entity<Patient>(e =>
+            // {
+            //     e.ToTable("patients");
+            //     e.HasIndex(p => new { p.CompanyId, p.Uhid }).IsUnique()
+            //      .HasDatabaseName("IX_Patient_Company_Uhid");
+            //     e.HasIndex(p => new { p.CompanyId, p.LastName, p.FirstName })
+            //      .HasDatabaseName("IX_Patient_Company_Name");
+            //     e.HasIndex(p => p.PrimaryPhone).HasDatabaseName("IX_Patient_PrimaryPhone");
+            //     e.HasIndex(p => p.PrimaryEmail).HasDatabaseName("IX_Patient_PrimaryEmail");
+
+            //     e.Property(p => p.Uhid).HasMaxLength(40).IsRequired();
+            //     e.Property(p => p.FirstName).HasMaxLength(150).IsRequired();
+            //     e.Property(p => p.LastName).HasMaxLength(150).IsRequired();
+            //     e.Property(p => p.Gender).HasConversion<string>().HasMaxLength(20);
+            //     e.Property(p => p.MaritalStatus).HasConversion<string>().HasMaxLength(20);
+            //     e.Property(p => p.BloodGroup).HasConversion<string>().HasMaxLength(20);
+            //     e.Property(p => p.Status).HasConversion<string>().HasMaxLength(20);
+
+            //     e.HasOne(p => p.Company).WithMany()
+            //      .HasForeignKey(p => p.CompanyId).OnDelete(DeleteBehavior.Restrict);
+            //     e.HasOne(p => p.MergedIntoPatient).WithMany()
+            //      .HasForeignKey(p => p.MergedIntoPatientId).OnDelete(DeleteBehavior.SetNull);
+
+            //     e.HasQueryFilter(p => !p.IsDeleted);
+            //     e.Property(p => p.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            //     e.Property(p => p.UpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            // });
+
+            modelBuilder.Entity<Patient>(e =>
+            {
+                e.ToTable("patients");
+
+                e.HasIndex(p => new { p.CompanyId, p.Uhid }).IsUnique()
+                 .HasDatabaseName("IX_Patient_Company_Uhid");
+                e.HasIndex(p => new { p.CompanyId, p.LastName, p.FirstName })
+                 .HasDatabaseName("IX_Patient_Company_Name");
+                e.HasIndex(p => p.PrimaryPhone).HasDatabaseName("IX_Patient_PrimaryPhone");
+                e.HasIndex(p => p.PrimaryEmail).HasDatabaseName("IX_Patient_PrimaryEmail");
+
+                e.Property(p => p.Uhid).HasMaxLength(40).IsRequired();
+                e.Property(p => p.FirstName).HasMaxLength(150).IsRequired();
+                e.Property(p => p.LastName).HasMaxLength(150).IsRequired();
+                e.Property(p => p.Gender).HasConversion<string>().HasMaxLength(20);
+                e.Property(p => p.MaritalStatus).HasConversion<string>().HasMaxLength(20);
+                e.Property(p => p.BloodGroup).HasConversion<string>().HasMaxLength(20);
+                e.Property(p => p.Status).HasConversion<string>().HasMaxLength(20);
+
+                // ─── FK to Companies (capital C, quoted — DO NOT rename) ──────────
+                // Explicit constraint name + explicit principal table match the
+                // existing "Companies" table exactly, so Postgres sees the FK
+                // resolve against the correct physical table.
+                e.HasOne(p => p.Company)
+                 .WithMany()
+                 .HasForeignKey(p => p.CompanyId)
+                 .HasConstraintName("FK_patients_Companies_CompanyId")
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                // ─── Self-referencing FK for patient merge ────────────────────────
+                e.HasOne(p => p.MergedIntoPatient)
+                 .WithMany()
+                 .HasForeignKey(p => p.MergedIntoPatientId)
+                 .HasConstraintName("FK_patients_patients_MergedIntoPatientId")
+                 .OnDelete(DeleteBehavior.SetNull);
+
+                e.HasQueryFilter(p => !p.IsDeleted);
+                e.Property(p => p.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+                e.Property(p => p.UpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            });
+
+            modelBuilder.Entity<PatientContact>(e =>
+            {
+                e.ToTable("patient_contacts");
+                e.HasIndex(c => new { c.PatientId, c.Type });
+                e.HasOne(c => c.Patient).WithMany(p => p.Contacts)
+                 .HasForeignKey(c => c.PatientId).OnDelete(DeleteBehavior.Cascade);
+                e.Property(c => c.Type).HasConversion<string>().HasMaxLength(20);
+            });
+
+            modelBuilder.Entity<PatientAddress>(e =>
+            {
+                e.ToTable("patient_addresses");
+                e.HasOne(a => a.Patient).WithMany(p => p.Addresses)
+                 .HasForeignKey(a => a.PatientId).OnDelete(DeleteBehavior.Cascade);
+                e.Property(a => a.Type).HasConversion<string>().HasMaxLength(20);
+            });
+
+            modelBuilder.Entity<PatientEmergencyContact>(e =>
+            {
+                e.ToTable("patient_emergency_contacts");
+                e.HasOne(a => a.Patient).WithMany(p => p.EmergencyContacts)
+                 .HasForeignKey(a => a.PatientId).OnDelete(DeleteBehavior.Cascade);
+                e.Property(a => a.Relationship).HasConversion<string>().HasMaxLength(20);
+            });
+
+            modelBuilder.Entity<PatientGuardian>(e =>
+            {
+                e.ToTable("patient_guardians");
+                e.HasOne(a => a.Patient).WithMany(p => p.Guardians)
+                 .HasForeignKey(a => a.PatientId).OnDelete(DeleteBehavior.Cascade);
+                e.Property(a => a.Relationship).HasConversion<string>().HasMaxLength(20);
+            });
+
+            modelBuilder.Entity<PatientAllergy>(e =>
+            {
+                e.ToTable("patient_allergies");
+                e.HasIndex(a => new { a.PatientId, a.IsActive });
+                e.HasOne(a => a.Patient).WithMany(p => p.Allergies)
+                 .HasForeignKey(a => a.PatientId).OnDelete(DeleteBehavior.Cascade);
+                e.Property(a => a.Type).HasConversion<string>().HasMaxLength(20);
+                e.Property(a => a.Severity).HasConversion<string>().HasMaxLength(20);
+            });
+
+            // Many-to-many: PatientAllergy <-> Composition
+            modelBuilder.Entity<PatientAllergyComposition>(e =>
+            {
+                e.ToTable("patient_allergy_compositions");
+                e.HasIndex(x => new { x.PatientAllergyId, x.CompositionId })
+                 .IsUnique()
+                 .HasDatabaseName("IX_PatientAllergyComposition_Allergy_Composition");
+                e.HasOne(x => x.PatientAllergy).WithMany(a => a.Compositions)
+                 .HasForeignKey(x => x.PatientAllergyId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(x => x.Composition).WithMany()
+                 .HasForeignKey(x => x.CompositionId).OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<PatientChronicCondition>(e =>
+            {
+                e.ToTable("patient_chronic_conditions");
+                e.HasOne(a => a.Patient).WithMany(p => p.ChronicConditions)
+                 .HasForeignKey(a => a.PatientId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<PatientMedication>(e =>
+            {
+                e.ToTable("patient_medications");
+                e.HasOne(a => a.Patient).WithMany(p => p.Medications)
+                 .HasForeignKey(a => a.PatientId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<PatientDiagnosis>(e =>
+            {
+                e.ToTable("patient_diagnoses");
+                e.HasOne(a => a.Patient).WithMany(p => p.Diagnoses)
+                 .HasForeignKey(a => a.PatientId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<PatientDocument>(e =>
+            {
+                e.ToTable("patient_documents");
+                e.HasOne(a => a.Patient).WithMany(p => p.Documents)
+                 .HasForeignKey(a => a.PatientId).OnDelete(DeleteBehavior.Cascade);
+                e.Property(a => a.DocumentType).HasConversion<string>().HasMaxLength(40);
+            });
+
+            modelBuilder.Entity<PatientConsent>(e =>
+            {
+                e.ToTable("patient_consents");
+                e.HasOne(a => a.Patient).WithMany(p => p.Consents)
+                 .HasForeignKey(a => a.PatientId).OnDelete(DeleteBehavior.Cascade);
+                e.Property(a => a.ConsentType).HasConversion<string>().HasMaxLength(40);
+                e.Property(a => a.Status).HasConversion<string>().HasMaxLength(20);
+            });
+
+            modelBuilder.Entity<PatientIdentifier>(e =>
+            {
+                e.ToTable("patient_identifiers");
+                e.HasIndex(a => new { a.Type, a.Value }).IsUnique()
+                 .HasDatabaseName("IX_PatientIdentifier_Type_Value");
+                e.HasOne(a => a.Patient).WithMany(p => p.Identifiers)
+                 .HasForeignKey(a => a.PatientId).OnDelete(DeleteBehavior.Cascade);
+                e.Property(a => a.Type).HasConversion<string>().HasMaxLength(40);
+            });
+
+            modelBuilder.Entity<PatientMergeLog>(e =>
+            {
+                e.ToTable("patient_merge_logs");
+                e.HasOne(m => m.SourcePatient).WithMany()
+                 .HasForeignKey(m => m.SourcePatientId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(m => m.TargetPatient).WithMany()
+                 .HasForeignKey(m => m.TargetPatientId).OnDelete(DeleteBehavior.Restrict);
+                e.Property(m => m.Status).HasConversion<string>().HasMaxLength(20);
+            });
+
+            modelBuilder.Entity<PatientAuditLog>(e =>
+            {
+                e.ToTable("patient_audit_logs");
+                e.HasIndex(a => new { a.PatientId, a.CreatedAt });
+                e.HasIndex(a => a.Action);
+                e.HasOne(a => a.Patient).WithMany(p => p.AuditLogs)
+                 .HasForeignKey(a => a.PatientId).OnDelete(DeleteBehavior.Cascade);
+                e.Property(a => a.Action).HasConversion<string>().HasMaxLength(40);
+            });
+
+            modelBuilder.Entity<UhidSequence>(e =>
+            {
+                e.ToTable("uhid_sequences");
+                e.HasIndex(s => s.CompanyId).IsUnique();
+            });
+
+            // ============ HMS: Doctor ============
+            modelBuilder.Entity<Doctor>(e =>
+            {
+                e.ToTable("hms_doctors");
+
+                e.HasIndex(x => new { x.CompanyId, x.DoctorCode }).IsUnique()
+                 .HasDatabaseName("IX_Doctor_Company_DoctorCode");
+
+                e.HasIndex(x => new { x.CompanyId, x.LastName, x.FirstName })
+                 .HasDatabaseName("IX_Doctor_Company_Name");
+
+                e.HasIndex(x => x.PrimaryPhone).HasDatabaseName("IX_Doctor_PrimaryPhone");
+                e.HasIndex(x => x.Email).HasDatabaseName("IX_Doctor_Email");
+                e.HasIndex(x => new { x.CompanyId, x.IsActive });
+
+                e.Property(x => x.DoctorCode).HasMaxLength(100).IsRequired();
+                e.Property(x => x.FirstName).HasMaxLength(150).IsRequired();
+                e.Property(x => x.LastName).HasMaxLength(150).IsRequired();
+                e.Property(x => x.Gender).HasConversion<string>().HasMaxLength(20);
+                e.Property(x => x.DoctorType).HasConversion<string>().HasMaxLength(20);
+
+                e.Property(x => x.ConsultationFee).HasPrecision(18, 2);
+                e.Property(x => x.FollowUpFee).HasPrecision(18, 2);
+                e.Property(x => x.EmergencyFee).HasPrecision(18, 2);
+                e.Property(x => x.TeleconsultFee).HasPrecision(18, 2);
+                e.Property(x => x.DefaultCommissionPercent).HasPrecision(18, 2);
+
+                e.HasOne(x => x.Company).WithMany()
+                 .HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<DoctorSchedule>(e =>
+            {
+                e.ToTable("hms_doctor_schedules");
+                e.HasIndex(x => new { x.DoctorId, x.DayOfWeek, x.Status });
+                e.HasOne(x => x.Doctor).WithMany(d => d.Schedules)
+                 .HasForeignKey(x => x.DoctorId).OnDelete(DeleteBehavior.Cascade);
+                e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            });
+
+            modelBuilder.Entity<DoctorLeave>(e =>
+            {
+                e.ToTable("hms_doctor_leaves");
+                e.HasIndex(x => new { x.DoctorId, x.Status, x.StartDate, x.EndDate });
+                e.HasOne(x => x.Doctor).WithMany(d => d.Leaves)
+                 .HasForeignKey(x => x.DoctorId).OnDelete(DeleteBehavior.Cascade);
+                e.Property(x => x.LeaveType).HasConversion<string>().HasMaxLength(20);
+                e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            });
+
+            modelBuilder.Entity<Department>(e =>
+            {
+                e.ToTable("hms_departments");
+                e.HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
+                e.Property(x => x.Code).HasMaxLength(20).IsRequired();
+                e.Property(x => x.Name).HasMaxLength(100).IsRequired();
+            });
+
+            modelBuilder.Entity<DoctorDepartment>(e =>
+            {
+                e.ToTable("hms_doctor_departments");
+                e.HasIndex(x => new { x.DoctorId, x.DepartmentId }).IsUnique();
+                e.HasOne(x => x.Doctor).WithMany(d => d.Departments)
+                 .HasForeignKey(x => x.DoctorId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(x => x.Department).WithMany(d => d.Doctors)
+                 .HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<DoctorCommissionRule>(e =>
+            {
+                e.ToTable("hms_doctor_commission_rules");
+                e.HasIndex(x => new { x.DoctorId, x.IsActive });
+                e.HasOne(x => x.Doctor).WithMany(d => d.CommissionRules)
+                 .HasForeignKey(x => x.DoctorId).OnDelete(DeleteBehavior.Cascade);
+                e.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
+                e.Property(x => x.Value).HasPrecision(18, 2);
+            });
+
+            modelBuilder.Entity<DoctorDocument>(e =>
+            {
+                e.ToTable("hms_doctor_documents");
+                e.HasIndex(x => x.DoctorId);
+                e.HasOne(x => x.Doctor).WithMany(d => d.Documents)
+                 .HasForeignKey(x => x.DoctorId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // ============ HMS: Appointment & Queue ============
+            modelBuilder.Entity<Appointment>(e =>
+            {
+                e.ToTable("hms_appointments");
+
+                // A doctor cannot have two active appointments in the same slot
+                e.HasIndex(x => new { x.DoctorId, x.AppointmentDate, x.SlotStart })
+                 .IsUnique()
+                 .HasFilter("\"Status\" NOT IN ('Cancelled','NoShow','Rescheduled')")
+                 .HasDatabaseName("UX_Appointment_Doctor_Date_Slot_Active");
+
+                e.HasIndex(x => new { x.CompanyId, x.AppointmentDate });
+                e.HasIndex(x => new { x.CompanyId, x.PatientId, x.AppointmentDate });
+                e.HasIndex(x => new { x.CompanyId, x.Status });
+                e.HasIndex(x => x.DoctorId);
+                e.HasIndex(x => x.PatientId);
+
+                e.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
+                e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+                e.Property(x => x.ConsultationFee).HasPrecision(18, 2);
+
+                e.HasOne(x => x.Patient).WithMany()
+                 .HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
+
+                e.HasOne(x => x.Doctor).WithMany()
+                 .HasForeignKey(x => x.DoctorId).OnDelete(DeleteBehavior.Restrict);
+
+                e.HasOne(x => x.Department).WithMany()
+                 .HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.SetNull);
+
+                e.HasOne(x => x.ParentAppointment).WithMany()
+                 .HasForeignKey(x => x.ParentAppointmentId).OnDelete(DeleteBehavior.SetNull);
+            });
+
+            modelBuilder.Entity<QueueToken>(e =>
+            {
+                e.ToTable("hms_queue_tokens");
+
+                // One token per appointment
+                e.HasIndex(x => x.AppointmentId).IsUnique();
+
+                // One token number per doctor per day
+                e.HasIndex(x => new { x.CompanyId, x.DoctorId, x.QueueDate, x.TokenNumber })
+                 .IsUnique();
+
+                e.HasIndex(x => new { x.CompanyId, x.QueueDate, x.Status });
+                e.HasIndex(x => new { x.CompanyId, x.DoctorId, x.QueueDate });
+
+                e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+                e.Property(x => x.Priority).HasConversion<string>().HasMaxLength(20);
+                e.Property(x => x.TokenDisplay).HasMaxLength(20).IsRequired();
+
+                e.HasOne(x => x.Appointment).WithOne(a => a.QueueToken)
+                 .HasForeignKey<QueueToken>(x => x.AppointmentId)
+                 .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<AppointmentAuditLog>(e =>
+            {
+                e.ToTable("hms_appointment_audit_logs");
+                e.HasIndex(x => x.AppointmentId);
+                e.HasIndex(x => x.CreatedAt);
+                e.Property(x => x.Action).HasMaxLength(50).IsRequired();
+            });
+
+            modelBuilder.Entity<Encounter>(e =>
+            {
+                e.ToTable("hms_encounters");
+                e.HasIndex(x => new { x.CompanyId, x.PatientId, x.EncounterDate });
+                e.HasIndex(x => new { x.CompanyId, x.DoctorId, x.EncounterDate });
+                e.HasIndex(x => x.AppointmentId).IsUnique(); // 1 encounter per appointment
+
+                e.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
+                e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+
+                e.HasOne(x => x.Patient).WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.Doctor).WithMany().HasForeignKey(x => x.DoctorId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.Appointment).WithMany().HasForeignKey(x => x.AppointmentId).OnDelete(DeleteBehavior.SetNull);
+            });
+
+            modelBuilder.Entity<VitalSigns>(e =>
+            {
+                e.ToTable("hms_vital_signs");
+                e.HasIndex(x => x.EncounterId).IsUnique();
+                e.HasOne(x => x.Encounter).WithOne(x => x.Vitals).HasForeignKey<VitalSigns>(x => x.EncounterId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+
+            // ─── Diagnoses ─────────────────────────────────────────────
+            modelBuilder.Entity<DiagnosisCode>(e =>
+            {
+                e.ToTable("hms_diagnosis_codes");
+                e.HasIndex(c => new { c.System, c.Code }).IsUnique();
+                e.HasIndex(c => c.Display);   // for search
+                e.HasQueryFilter(c => c.IsActive);
+            });
+
+            modelBuilder.Entity<EncounterDiagnosis>(e =>
+            {
+                e.ToTable("hms_encounter_diagnoses");
+                e.HasOne(d => d.Encounter).WithMany()
+                 .HasForeignKey(d => d.EncounterId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(d => d.DiagnosisCode).WithMany()
+                 .HasForeignKey(d => d.DiagnosisCodeId).OnDelete(DeleteBehavior.SetNull);
+                e.HasIndex(d => new { d.EncounterId, d.Type });
+                e.Property(d => d.Type).HasConversion<string>().HasMaxLength(20);
+                e.Property(d => d.Certainty).HasConversion<string>().HasMaxLength(20);
+            });
+
+            // ─── Medications ───────────────────────────────────────────
+            modelBuilder.Entity<Medication>(e =>
+            {
+                e.ToTable("hms_medications");
+                e.HasIndex(m => m.Name);
+                e.HasIndex(m => m.GenericName);
+                e.HasIndex(m => m.RxNormCui);
+                e.Property(m => m.Form).HasConversion<string>().HasMaxLength(30);
+                e.HasQueryFilter(m => m.IsActive);
+            });
+
+            // ─── Prescriptions ─────────────────────────────────────────
+            modelBuilder.Entity<Prescription>(e =>
+            {
+                e.ToTable("hms_prescriptions");
+                e.HasIndex(p => new { p.CompanyId, p.PrescriptionNumber }).IsUnique();
+                e.HasIndex(p => p.EncounterId);
+
+                e.HasOne(p => p.Encounter).WithMany()
+                 .HasForeignKey(p => p.EncounterId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(p => p.Patient).WithMany()
+                 .HasForeignKey(p => p.PatientId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(p => p.Doctor).WithMany()
+                 .HasForeignKey(p => p.DoctorId).OnDelete(DeleteBehavior.Restrict);
+
+                e.Property(p => p.Status).HasConversion<string>().HasMaxLength(20);
+            });
+
+            modelBuilder.Entity<PrescriptionItem>(e =>
+            {
+                e.ToTable("hms_prescription_items");
+                e.HasOne(i => i.Prescription).WithMany(p => p.Items)
+                 .HasForeignKey(i => i.PrescriptionId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(i => i.Medication).WithMany()
+                 .HasForeignKey(i => i.MedicationId).OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(i => new { i.PrescriptionId, i.SortOrder });
+            });
+
+            modelBuilder.Entity<PrescriptionSequence>(e =>
+            {
+                e.ToTable("hms_prescription_sequences");
+                e.HasIndex(s => s.CompanyId).IsUnique();
             });
 
         }

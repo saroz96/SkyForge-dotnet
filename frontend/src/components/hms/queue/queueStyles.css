@@ -1,0 +1,119 @@
+/* ============================================
+   HMS Queue Board — the live receptionist screen
+   ============================================ */
+
+/* Now Serving banner */
+.hms-queue-now {
+  background: linear-gradient(135deg, #0e7490 0%, #0891b2 100%);
+  color: #fff;
+  padding: 20px 24px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  box-shadow: 0 4px 12px rgba(14, 116, 144, 0.25);
+}
+.hms-queue-now-label {
+  font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em;
+  opacity: 0.85; margin-bottom: 4px;
+}
+.hms-queue-now-token {
+  font-size: 42px; font-weight: 800; line-height: 1;
+  font-family: 'Courier New', monospace; letter-spacing: 0.02em;
+}
+.hms-queue-now-info { font-size: 14px; margin-top: 6px; opacity: 0.95; }
+.hms-queue-now-empty {
+  background: #f1f5f9; color: #64748b;
+  padding: 16px; border-radius: 12px; text-align: center; margin-bottom: 20px;
+}
+
+/* Queue section */
+.hms-queue-section { margin-bottom: 24px; }
+.hms-queue-section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #e2e8f0;
+}
+.hms-queue-section-title {
+  font-size: 13px; font-weight: 700; color: #475569;
+  text-transform: uppercase; letter-spacing: 0.04em;
+}
+.hms-queue-section-count {
+  background: #e2e8f0; color: #475569;
+  padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+}
+
+/* Token card */
+.hms-token-card {
+  display: grid;
+  grid-template-columns: 80px 1fr auto;
+  gap: 14px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  margin-bottom: 8px;
+  align-items: center;
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+.hms-token-card:hover { border-color: #0e7490; box-shadow: 0 2px 8px rgba(14,116,144,0.12); }
+.hms-token-card.called {
+  border-left: 4px solid #0e7490;
+  background: #f0fdfe;
+}
+.hms-token-card.inconsultation {
+  border-left: 4px solid #86198f;
+  background: #faf5ff;
+}
+.hms-token-card.priority-senior   { border-left: 4px solid #0891b2; }
+.hms-token-card.priority-urgent   { border-left: 4px solid #d97706; }
+.hms-token-card.priority-emergency { border-left: 4px solid #dc2626; }
+
+.hms-token-number {
+  font-size: 20px; font-weight: 800; color: #0e7490;
+  font-family: 'Courier New', monospace; text-align: center;
+}
+.hms-token-patient { font-weight: 600; font-size: 14px; color: #0f172a; }
+.hms-token-sub {
+  font-size: 11px; color: #64748b; margin-top: 2px;
+  display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+}
+.hms-token-priority-pill {
+  display: inline-block; padding: 1px 8px; border-radius: 999px;
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.hms-token-priority-pill.normal    { background: #f1f5f9; color: #475569; }
+.hms-token-priority-pill.senior    { background: #e0f2fe; color: #0e7490; }
+.hms-token-priority-pill.urgent    { background: #fef3c7; color: #92400e; }
+.hms-token-priority-pill.emergency { background: #fee2e2; color: #991b1b; }
+
+.hms-token-actions { display: flex; gap: 6px; }
+
+/* Doctor selector bar */
+.hms-queue-toolbar {
+  display: flex; gap: 10px; align-items: center;
+  flex-wrap: wrap; padding: 12px; background: #fff;
+  border-radius: 10px; margin-bottom: 16px;
+  border: 1px solid #e2e8f0;
+}
+
+/* Auto-refresh indicator */
+.hms-refresh-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #16a34a; display: inline-block;
+  animation: hms-pulse 2s ease-in-out infinite;
+  margin-right: 4px;
+}
+@keyframes hms-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.4; }
+}
+
+/* Empty state */
+.hms-queue-empty {
+  text-align: center; padding: 24px;
+  color: #64748b; font-size: 13px;
+  background: #f8fafc; border-radius: 8px;
+}

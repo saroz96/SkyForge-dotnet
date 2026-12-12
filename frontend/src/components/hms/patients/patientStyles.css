@@ -1,0 +1,615 @@
+.hms-patient-page {
+  padding: 20px;
+  background: #f8fafc;
+  min-height: calc(100vh - 64px);
+}
+
+.hms-card {
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.hms-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.hms-page-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+
+.hms-page-subtitle {
+  font-size: 13px;
+  color: #64748b;
+  margin: 4px 0 0;
+}
+
+.hms-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.hms-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.hms-btn-primary   { background: #0e7490; color: #fff; }
+.hms-btn-primary:hover:not(:disabled) { background: #0b5f76; }
+
+.hms-btn-secondary { background: #fff; color: #334155; border-color: #cbd5e1; }
+.hms-btn-secondary:hover:not(:disabled) { background: #f1f5f9; }
+
+.hms-btn-danger    { background: #dc2626; color: #fff; }
+.hms-btn-danger:hover:not(:disabled)   { background: #b91c1c; }
+
+.hms-btn-sm { padding: 6px 12px; font-size: 12px; }
+
+.hms-search-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.hms-input,
+.hms-select,
+.hms-textarea {
+  padding: 9px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #0f172a;
+  background: #fff;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  width: 100%;
+}
+
+.hms-input:focus,
+.hms-select:focus,
+.hms-textarea:focus {
+  outline: none;
+  border-color: #0e7490;
+  box-shadow: 0 0 0 3px rgba(14, 116, 144, 0.15);
+}
+
+.hms-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 4px;
+}
+
+.hms-form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.hms-form-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.hms-form-section {
+  margin-top: 24px;
+}
+
+.hms-form-section-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0e7490;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.hms-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.hms-table thead th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #f1f5f9;
+  color: #475569;
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.hms-table tbody td {
+  padding: 12px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #0f172a;
+}
+
+.hms-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.hms-status-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.hms-status-active    { background: #dcfce7; color: #166534; }
+.hms-status-inactive  { background: #f1f5f9; color: #475569; }
+.hms-status-deceased  { background: #fee2e2; color: #991b1b; }
+.hms-status-merged    { background: #ede9fe; color: #5b21b6; }
+
+.hms-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.hms-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 2px solid #e2e8f0;
+  margin-bottom: 16px;
+  overflow-x: auto;
+}
+
+.hms-tab {
+  padding: 10px 16px;
+  background: transparent;
+  border: none;
+  color: #64748b;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  white-space: nowrap;
+}
+
+.hms-tab.active {
+  color: #0e7490;
+  border-bottom-color: #0e7490;
+}
+
+.hms-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1050;
+  padding: 16px;
+}
+
+.hms-modal {
+  background: #fff;
+  border-radius: 12px;
+  max-width: 560px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 22px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+
+.hms-modal-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 12px;
+}
+
+.hms-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.hms-alert {
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.hms-alert-warning { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+.hms-alert-error   { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+.hms-alert-success { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+
+.hms-tag {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #075985;
+  font-size: 11px;
+  font-weight: 600;
+  margin: 2px 4px 2px 0;
+}
+
+.hms-tag-danger { background: #fee2e2; color: #991b1b; }
+.hms-tag-warn   { background: #fef3c7; color: #92400e; }
+.hms-tag-ok     { background: #dcfce7; color: #166534; }
+
+.hms-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.hms-pagination-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.hms-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.hms-detail-item-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  margin-bottom: 2px;
+}
+
+.hms-detail-item-value {
+  font-size: 14px;
+  color: #0f172a;
+  font-weight: 500;
+}
+
+.hms-uhid {
+  font-family: 'Courier New', monospace;
+  font-weight: 700;
+  color: #0e7490;
+  background: #e0f2fe;
+  padding: 3px 9px;
+  border-radius: 6px;
+  display: inline-block;
+  font-size: 13px;
+}
+
+/* ============================================
+   LIVE PATIENT MATCH PANEL (right side of form)
+   ============================================ */
+.hms-live-panel {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  padding: 14px;
+}
+
+.hms-live-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0e7490;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.hms-live-panel-spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #cbd5e1;
+  border-top-color: #0e7490;
+  border-radius: 50%;
+  animation: hms-spin 0.7s linear infinite;
+  margin-left: auto;
+}
+
+@keyframes hms-spin {
+  to { transform: rotate(360deg); }
+}
+
+.hms-live-panel-empty {
+  text-align: center;
+  color: #64748b;
+  font-size: 12px;
+  padding: 20px 8px;
+}
+
+.hms-live-panel-warn {
+  font-size: 12px;
+  color: #92400e;
+  background: #fef3c7;
+  border: 1px solid #fde68a;
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin-bottom: 10px;
+}
+
+.hms-live-panel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hms-live-panel-item {
+  position: relative;
+  text-align: left;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  border-radius: 8px;
+  padding: 8px 28px 8px 10px;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  width: 100%;
+}
+
+.hms-live-panel-item:hover {
+  border-color: #0e7490;
+  box-shadow: 0 2px 6px rgba(14, 116, 144, 0.15);
+}
+
+.hms-live-panel-item-main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.hms-live-panel-item-name {
+  font-weight: 600;
+  color: #0f172a;
+  font-size: 13px;
+}
+
+.hms-live-panel-item-meta {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.hms-live-panel-item-icon {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+}
+
+/* Two-column layout for PatientForm */
+.hms-form-with-aside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .hms-form-with-aside {
+    grid-template-columns: 1fr;
+  }
+  .hms-live-panel {
+    position: static;
+    max-height: none;
+  }
+}
+
+/* ============================================
+   BILLING-SOFTWARE STYLE FORM UPGRADES
+   ============================================ */
+
+.hms-billing-page { padding-bottom: 90px; } /* room for sticky bar */
+
+/* Keyboard hint badge in header */
+.hms-keyboard-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #64748b;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 6px 12px;
+  align-self: flex-start;
+}
+.hms-keyboard-hint kbd {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-family: 'Courier New', monospace;
+  font-size: 10px;
+  color: #334155;
+  margin: 0 1px;
+}
+
+/* ── STEP TABS ── */
+.hms-step-tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  background: #fff;
+  border-radius: 10px;
+  padding: 6px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  margin-bottom: 16px;
+}
+.hms-step-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+.hms-step-tab:hover { background: #f1f5f9; color: #334155; }
+.hms-step-tab.active {
+  background: #0e7490;
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(14, 116, 144, 0.3);
+}
+.hms-step-tab.done:not(.active) {
+  color: #166534;
+  background: #dcfce7;
+}
+.hms-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  font-size: 11px;
+  font-weight: 700;
+}
+.hms-step-tab:not(.active) .hms-step-num {
+  background: #e2e8f0;
+  color: #475569;
+}
+.hms-step-tab.done:not(.active) .hms-step-num {
+  background: #16a34a;
+  color: #fff;
+}
+
+/* ── ENHANCED INPUT FOCUS (billing-software feel) ── */
+.hms-billing-card .hms-input:focus,
+.hms-billing-card .hms-select:focus,
+.hms-billing-card .hms-textarea:focus {
+  outline: none;
+  border-color: #0e7490;
+  background: #f0fdfa;
+  box-shadow: 0 0 0 3px rgba(14, 116, 144, 0.18);
+}
+.hms-billing-card .hms-input:focus-visible,
+.hms-billing-card .hms-select:focus-visible {
+  scroll-margin: 120px; /* keep focus visible above sticky bar */
+}
+
+/* Required field marker */
+.hms-label::after {
+  content: '';
+}
+.hms-label:has(+ .hms-input[required])::after,
+.hms-label:has(+ .hms-select[required])::after {
+  content: ' *';
+  color: #dc2626;
+}
+
+/* ── ROW BLOCKS ── */
+.hms-address-block {
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #0e7490;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 8px;
+  background: #fbfdff;
+}
+
+.hms-checkbox-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #334155;
+  cursor: pointer;
+  padding: 9px 0;
+}
+
+/* ── STICKY ACTION BAR ── */
+.hms-form-actions {
+  position: sticky;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  margin: 24px -20px -20px; /* bleed to card edge */
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(6px);
+  border-top: 1px solid #e2e8f0;
+  border-radius: 0 0 10px 10px;
+  z-index: 20;
+}
+.hms-form-actions-left { font-size: 12px; color: #64748b; }
+.hms-form-actions-right { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.hms-step-counter {
+  font-weight: 600;
+  color: #0e7490;
+  background: #e0f2fe;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Mobile: stack action bar */
+@media (max-width: 768px) {
+  .hms-form-actions {
+    flex-direction: column;
+    align-items: stretch;
+    margin: 16px -20px -20px;
+  }
+  .hms-form-actions-right { justify-content: stretch; }
+  .hms-form-actions-right .hms-btn { flex: 1; justify-content: center; }
+  .hms-keyboard-hint { display: none; }
+}
+
+/* Ensure focused row scrolls into view above sticky bar */
+.hms-billing-card input:focus,
+.hms-billing-card select:focus,
+.hms-billing-card textarea:focus {
+  scroll-margin-bottom: 100px;
+}

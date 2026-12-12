@@ -11,6 +11,7 @@ using SkyForge.Models.Retailer.TransactionModel;
 using SkyForge.Models.Shared;
 using System.Security.Claims;
 using System.Text.Json;
+using SkyForge.Dto.RetailerDto;
 
 namespace SkyForge.Services.Retailer.RetailerDashboardServices
 {
@@ -314,44 +315,6 @@ namespace SkyForge.Services.Retailer.RetailerDashboardServices
             }
         }
 
-        // private async Task<decimal> GetTotalSalesAsync(Guid companyId, DateTime startDate, DateTime endDate)
-        // {
-        //     try
-        //     {
-        //         var result = await _context.SalesBills
-        //             .Where(sb => sb.CompanyId == companyId &&
-        //                         sb.Date >= startDate &&
-        //                         sb.Date <= endDate)
-        //             .SumAsync(sb => (decimal?)sb.TotalAmount);
-
-        //         return result ?? 0;
-        //     }
-        //     catch (Exception ex)
-        //     {
-        //         _logger.LogError(ex, "Error getting total sales for company {CompanyId}", companyId);
-        //         return 0;
-        //     }
-        // }
-
-        // private async Task<decimal> GetTotalSalesReturnAsync(Guid companyId, DateTime startDate, DateTime endDate)
-        // {
-        //     try
-        //     {
-        //         var result = await _context.SalesReturns
-        //             .Where(sr => sr.CompanyId == companyId &&
-        //                         sr.Date >= startDate &&
-        //                         sr.Date <= endDate)
-        //             .SumAsync(sr => (decimal?)sr.TotalAmount);
-
-        //         return result ?? 0;
-        //     }
-        //     catch (Exception ex)
-        //     {
-        //         _logger.LogError(ex, "Error getting total sales returns for company {CompanyId}", companyId);
-        //         return 0;
-        //     }
-        // }
-
         private async Task<decimal> GetTotalSalesAsync(
             Guid companyId,
             Guid fiscalYearId)   // 👈 added
@@ -447,47 +410,6 @@ namespace SkyForge.Services.Retailer.RetailerDashboardServices
             }
         }
 
-        // private async Task<decimal> CalculateCashBalanceAsync(Account? cashAccount, DateTime endDate)
-        // {
-        //     decimal cashBalance = 0;
-
-        //     if (cashAccount != null)
-        //     {
-        //         try
-        //         {
-        //             if (cashAccount.InitialOpeningBalance != null)
-        //             {
-        //                 var openingBalance = cashAccount.InitialOpeningBalance;
-        //                 if (openingBalance.Type == "Dr")
-        //                 {
-        //                     cashBalance += openingBalance.Amount;
-        //                 }
-        //                 else if (openingBalance.Type == "Cr")
-        //                 {
-        //                     cashBalance -= openingBalance.Amount;
-        //                 }
-        //             }
-
-        //             var cashTransactions = await _context.Transactions
-        //                 .Where(t => t.AccountId == cashAccount.Id &&
-        //                            t.Date <= endDate &&
-        //                            t.Status == TransactionStatus.Active)
-        //                 .ToListAsync();
-
-        //             foreach (var transaction in cashTransactions)
-        //             {
-        //                 cashBalance += (transaction.TotalDebit - transaction.TotalCredit);
-        //             }
-        //         }
-        //         catch (Exception ex)
-        //         {
-        //             _logger.LogError(ex, "Error calculating cash balance for account {AccountId}", cashAccount.Id);
-        //         }
-        //     }
-
-        //     return cashBalance;
-        // }
-
         private async Task<decimal> CalculateCashBalanceAsync(
             Account? cashAccount,
             DateTime endDate,
@@ -542,135 +464,6 @@ namespace SkyForge.Services.Retailer.RetailerDashboardServices
 
             return cashBalance;
         }
-
-      
-        // private async Task<decimal> CalculateBankBalanceAsync(Guid companyId, DateTime endDate)
-        // {
-        //     try
-        //     {
-        //         decimal totalBalance = 0;
-
-        //         var bankGroup = await _context.AccountGroups
-        //             .FirstOrDefaultAsync(cg => cg.CompanyId == companyId &&
-        //                                       cg.Name == "Bank Accounts");
-
-        //         if (bankGroup != null)
-        //         {
-        //             var bankAccounts = await _context.Accounts
-        //                 .Where(a => a.CompanyId == companyId &&
-        //                            a.AccountGroupsId == bankGroup.Id &&
-        //                            a.IsActive)
-        //                 .Include(a => a.InitialOpeningBalance) // Make sure to include this
-        //                 .ToListAsync();
-
-        //             foreach (var account in bankAccounts)
-        //             {
-        //                 decimal accountBalance = 0;
-
-        //                 // Include initial opening balance
-        //                 if (account.InitialOpeningBalance != null)
-        //                 {
-        //                     var openingBalance = account.InitialOpeningBalance;
-        //                     if (openingBalance.Type == "Dr")
-        //                     {
-        //                         accountBalance += openingBalance.Amount;
-        //                     }
-        //                     else if (openingBalance.Type == "Cr")
-        //                     {
-        //                         accountBalance -= openingBalance.Amount;
-        //                     }
-        //                 }
-
-        //                 // Get all transactions for this account up to endDate
-        //                 var transactions = await _context.Transactions
-        //                     .Where(t => t.AccountId == account.Id &&
-        //                                t.Date <= endDate &&
-        //                                t.Status == TransactionStatus.Active)
-        //                     .ToListAsync();
-
-        //                 // Process transactions (Debit increases asset, Credit decreases asset)
-        //                 foreach (var transaction in transactions)
-        //                 {
-        //                     accountBalance += transaction.TotalDebit - transaction.TotalCredit;
-        //                 }
-
-        //                 totalBalance += accountBalance;
-        //             }
-        //         }
-
-        //         return totalBalance;
-        //     }
-        //     catch (Exception ex)
-        //     {
-        //         _logger.LogError(ex, "Error calculating bank balance for company {CompanyId}", companyId);
-        //         return 0;
-        //     }
-        // }
-        // private async Task<decimal> CalculateBankODBalanceAsync(Guid companyId, DateTime endDate)
-        // {
-        //     try
-        //     {
-        //         decimal balance = 0;
-
-        //         var bankODGroup = await _context.AccountGroups
-        //             .FirstOrDefaultAsync(cg => cg.CompanyId == companyId &&
-        //                                       cg.Name == "Bank O/D Account");
-
-        //         if (bankODGroup != null)
-        //         {
-        //             var bankODAccounts = await _context.Accounts
-        //                 .Where(a => a.CompanyId == companyId &&
-        //                            a.AccountGroupsId == bankODGroup.Id &&
-        //                            a.IsActive)
-        //                 .Include(a => a.InitialOpeningBalance) // Include opening balance
-        //                 .ToListAsync();
-
-        //             foreach (var account in bankODAccounts)
-        //             {
-        //                 decimal accountBalance = 0;
-
-        //                 // For Bank O/D: Credit balance increases overdraft (liability)
-        //                 if (account.InitialOpeningBalance != null)
-        //                 {
-        //                     var openingBalance = account.InitialOpeningBalance;
-        //                     if (openingBalance.Type == "Cr")
-        //                     {
-        //                         // Credit opening balance adds to overdraft liability
-        //                         accountBalance += openingBalance.Amount;
-        //                     }
-        //                     else if (openingBalance.Type == "Dr")
-        //                     {
-        //                         // Debit opening balance reduces overdraft liability
-        //                         accountBalance -= openingBalance.Amount;
-        //                     }
-        //                 }
-
-        //                 var transactions = await _context.Transactions
-        //                     .Where(t => t.AccountId == account.Id &&
-        //                                t.Date <= endDate &&
-        //                                t.Status == TransactionStatus.Active)
-        //                     .ToListAsync();
-
-        //                 // For Bank O/D (Liability/Credit account):
-        //                 // Credit increases the overdraft (liability)
-        //                 // Debit decreases the overdraft (liability)
-        //                 foreach (var transaction in transactions)
-        //                 {
-        //                     accountBalance += (transaction.TotalCredit - transaction.TotalDebit);
-        //                 }
-
-        //                 balance += accountBalance;
-        //             }
-        //         }
-
-        //         return balance;
-        //     }
-        //     catch (Exception ex)
-        //     {
-        //         _logger.LogError(ex, "Error calculating bank OD balance for company {CompanyId}", companyId);
-        //         return 0;
-        //     }
-        // }
 
         private async Task<decimal> CalculateBankBalanceAsync(
             Guid companyId,
@@ -1062,6 +855,7 @@ namespace SkyForge.Services.Retailer.RetailerDashboardServices
             }
         }
 
+
         // Helper classes for grouping data
         public class SalesDataGroup
         {
@@ -1361,6 +1155,594 @@ namespace SkyForge.Services.Retailer.RetailerDashboardServices
                     Color = "#e5e7eb",
                     Type = "No Data"
                 }
+            }
+                };
+            }
+        }
+
+        // public async Task<TrendChartData> GetSalesVsPurchaseTrendAsync(
+        //     Guid companyId,
+        //     DateTime startDate,
+        //     DateTime endDate,
+        //     DateFormatEnum? dateFormat)
+        // {
+        //     try
+        //     {
+        //         bool isNepaliFormat = dateFormat == DateFormatEnum.Nepali;
+
+        //         // ---------- Fetch raw data ----------
+        //         var salesBills = await _context.SalesBills
+        //             .AsNoTracking()
+        //             .Where(sb => sb.CompanyId == companyId && sb.Date >= startDate && sb.Date <= endDate)
+        //             .Select(sb => new { sb.Date, sb.NepaliDate, sb.TotalAmount })
+        //             .ToListAsync();
+
+        //         var salesReturns = await _context.SalesReturns
+        //             .AsNoTracking()
+        //             .Where(sr => sr.CompanyId == companyId && sr.Date >= startDate && sr.Date <= endDate)
+        //             .Select(sr => new { sr.Date, sr.NepaliDate, sr.TotalAmount })
+        //             .ToListAsync();
+
+        //         var purchaseBills = await _context.PurchaseBills
+        //             .AsNoTracking()
+        //             .Where(pb => pb.CompanyId == companyId && pb.Date >= startDate && pb.Date <= endDate)
+        //             .Select(pb => new
+        //             {
+        //                 pb.Date,
+        //                 pb.NepaliDate,
+        //                 Amount = (pb.TaxableAmount ?? 0) + (pb.NonVatPurchase ?? 0)
+        //             })
+        //             .ToListAsync();
+
+        //         var purchaseReturns = await _context.PurchaseReturns
+        //             .AsNoTracking()
+        //             .Where(pr => pr.CompanyId == companyId && pr.Date >= startDate && pr.Date <= endDate)
+        //             .Select(pr => new
+        //             {
+        //                 pr.Date,
+        //                 pr.NepaliDate,
+        //                 Amount = (pr.TaxableAmount ?? 0) + (pr.NonVatPurchaseReturn ?? 0)
+        //             })
+        //             .ToListAsync();
+
+        //         // ---------- Group into dictionaries ----------
+        //         Dictionary<(int Year, int Month), decimal> salesMap;
+        //         Dictionary<(int Year, int Month), decimal> salesReturnMap;
+        //         Dictionary<(int Year, int Month), decimal> purchaseMap;
+        //         Dictionary<(int Year, int Month), decimal> purchaseReturnMap;
+
+        //         if (isNepaliFormat)
+        //         {
+        //             salesMap = salesBills
+        //                 .Where(x => !string.IsNullOrEmpty(x.NepaliDate))
+        //                 .GroupBy(x => (
+        //                     Year: int.Parse(x.NepaliDate!.Split('-')[0]),
+        //                     Month: int.Parse(x.NepaliDate!.Split('-')[1])))
+        //                 .ToDictionary(g => g.Key, g => g.Sum(x => x.TotalAmount));
+
+        //             salesReturnMap = salesReturns
+        //                 .Where(x => !string.IsNullOrEmpty(x.NepaliDate))
+        //                 .GroupBy(x => (
+        //                     Year: int.Parse(x.NepaliDate!.Split('-')[0]),
+        //                     Month: int.Parse(x.NepaliDate!.Split('-')[1])))
+        //                 .ToDictionary(g => g.Key, g => g.Sum(x => x.TotalAmount ?? 0));
+
+        //             purchaseMap = purchaseBills
+        //                 .Where(x => !string.IsNullOrEmpty(x.NepaliDate))
+        //                 .GroupBy(x => (
+        //                     Year: int.Parse(x.NepaliDate!.Split('-')[0]),
+        //                     Month: int.Parse(x.NepaliDate!.Split('-')[1])))
+        //                 .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+
+        //             purchaseReturnMap = purchaseReturns
+        //                 .Where(x => !string.IsNullOrEmpty(x.NepaliDate))
+        //                 .GroupBy(x => (
+        //                     Year: int.Parse(x.NepaliDate!.Split('-')[0]),
+        //                     Month: int.Parse(x.NepaliDate!.Split('-')[1])))
+        //                 .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+        //         }
+        //         else
+        //         {
+        //             salesMap = salesBills
+        //                 .GroupBy(x => (Year: x.Date.Year, Month: x.Date.Month))
+        //                 .ToDictionary(g => g.Key, g => g.Sum(x => x.TotalAmount));
+
+        //             salesReturnMap = salesReturns
+        //                 .GroupBy(x => (Year: x.Date.Year, Month: x.Date.Month))
+        //                 .ToDictionary(g => g.Key, g => g.Sum(x => x.TotalAmount ?? 0));
+
+        //             purchaseMap = purchaseBills
+        //                 .GroupBy(x => (Year: x.Date.Year, Month: x.Date.Month))
+        //                 .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+
+        //             purchaseReturnMap = purchaseReturns
+        //                 .GroupBy(x => (Year: x.Date.Year, Month: x.Date.Month))
+        //                 .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+        //         }
+
+        //         // ---------- Build the 12-month axis ----------
+        //         var categories = new List<string>();
+        //         var salesData = new List<decimal>();
+        //         var purchaseData = new List<decimal>();
+
+        //         if (isNepaliFormat)
+        //         {
+        //             string[] nepaliMonths = {
+        //         "Baisakh", "Jestha", "Ashad", "Shrawan", "Bhadra", "Ashwin",
+        //         "Kartik", "Mangsir", "Poush", "Magh", "Falgun", "Chaitra"
+        //     };
+
+        //             // ✅ FIX: Calculate the starting BS year from the AD startDate
+        //             // Assuming Shrawan (Month 4) is the start of the fiscal year.
+        //             // If the AD month is >= 7 (July), the BS year is AD year + 57. Otherwise, AD year + 56.
+        //             int fiscalYearStart = startDate.Month >= 7 ? startDate.Year + 57 : startDate.Year + 56;
+
+        //             // Shrawan (4) → Ashad (3 of next year)
+        //             for (int i = 0; i < 12; i++)
+        //             {
+        //                 int bsMonthNumber = ((i + 3) % 12) + 1; // 4,5,...,12,1,2,3
+
+        //                 int bsYear = i <= 8 ? fiscalYearStart : fiscalYearStart + 1;
+        //                 int displayIndex = bsMonthNumber - 1;
+
+        //                 categories.Add($"{nepaliMonths[displayIndex]} {bsYear}");
+
+        //                 var key = (bsYear, bsMonthNumber);
+
+        //                 decimal s = salesMap.TryGetValue(key, out var sv) ? sv : 0;
+        //                 decimal sr = salesReturnMap.TryGetValue(key, out var srv) ? srv : 0;
+        //                 decimal p = purchaseMap.TryGetValue(key, out var pv) ? pv : 0;
+        //                 decimal pr = purchaseReturnMap.TryGetValue(key, out var prv) ? prv : 0;
+
+        //                 salesData.Add(s - sr);     // Net Sales
+        //                 purchaseData.Add(p - pr);  // Net Purchase
+        //             }
+        //         }
+        //         else
+        //         {
+        //             var currentMonth = new DateTime(startDate.Year, startDate.Month, 1);
+        //             var endMonth = new DateTime(endDate.Year, endDate.Month, 1);
+
+        //             while (currentMonth <= endMonth)
+        //             {
+        //                 var key = (currentMonth.Year, currentMonth.Month);
+        //                 categories.Add($"{currentMonth:MMM} {currentMonth:yyyy}");
+
+        //                 decimal s = salesMap.TryGetValue(key, out var sv) ? sv : 0;
+        //                 decimal sr = salesReturnMap.TryGetValue(key, out var srv) ? srv : 0;
+        //                 decimal p = purchaseMap.TryGetValue(key, out var pv) ? pv : 0;
+        //                 decimal pr = purchaseReturnMap.TryGetValue(key, out var prv) ? prv : 0;
+
+        //                 salesData.Add(s - sr);
+        //                 purchaseData.Add(p - pr);
+
+        //                 currentMonth = currentMonth.AddMonths(1);
+        //             }
+        //         }
+
+        //         // No-data fallback
+        //         if (categories.Count == 0)
+        //         {
+        //             categories.Add(isNepaliFormat ? "कुनै डाटा उपलब्ध छैन" : "No Data Available");
+        //             salesData.Add(0);
+        //             purchaseData.Add(0);
+        //         }
+
+        //         return new TrendChartData
+        //         {
+        //             Categories = categories,
+        //             Series = new List<TrendSeries>
+        //     {
+        //         new TrendSeries { Name = "Sales",    Data = salesData,    Color = "#3b82f6" }, // blue
+        //         new TrendSeries { Name = "Purchase", Data = purchaseData, Color = "#f97316" }  // orange
+        //     }
+        //         };
+        //     }
+        //     catch (Exception ex)
+        //     {
+        //         _logger.LogError(ex, "Error building Sales vs Purchase trend for {CompanyId}", companyId);
+
+        //         return new TrendChartData
+        //         {
+        //             Categories = new List<string> { "No Data Available" },
+        //             Series = new List<TrendSeries>
+        //     {
+        //         new TrendSeries { Name = "Sales",    Data = new List<decimal> { 0 }, Color = "#3b82f6" },
+        //         new TrendSeries { Name = "Purchase", Data = new List<decimal> { 0 }, Color = "#f97316" }
+        //     }
+        //         };
+        //     }
+        // }
+
+        // public async Task<TrendChartData> GetSalesVsPurchaseTrendAsync(
+        //     Guid companyId,
+        //     DateTime startDate,
+        //     DateTime endDate) // ✅ Only 3 parameters
+        // {
+        //     try
+        //     {
+        //         // 1. Get DateFormat from DB to determine if we should use Nepali labels
+        //         var company = await _context.Companies
+        //             .AsNoTracking()
+        //             .Where(c => c.Id == companyId)
+        //             .Select(c => new { c.DateFormat })
+        //             .FirstOrDefaultAsync();
+
+        //         bool isNepaliFormat = company?.DateFormat == DateFormatEnum.Nepali;
+
+        //         // ---------- 2. Fetch raw data using ENGLISH Date ----------
+        //         var salesBills = await _context.SalesBills
+        //             .AsNoTracking()
+        //             .Where(sb => sb.CompanyId == companyId && sb.Date >= startDate && sb.Date <= endDate)
+        //             .Select(sb => new { sb.Date, sb.TotalAmount })
+        //             .ToListAsync();
+
+        //         var salesReturns = await _context.SalesReturns
+        //             .AsNoTracking()
+        //             .Where(sr => sr.CompanyId == companyId && sr.Date >= startDate && sr.Date <= endDate)
+        //             .Select(sr => new { sr.Date, sr.TotalAmount })
+        //             .ToListAsync();
+
+        //         var purchaseBills = await _context.PurchaseBills
+        //             .AsNoTracking()
+        //             .Where(pb => pb.CompanyId == companyId && pb.Date >= startDate && pb.Date <= endDate)
+        //             .Select(pb => new
+        //             {
+        //                 pb.Date,
+        //                 Amount = (pb.TaxableAmount ?? 0) + (pb.NonVatPurchase ?? 0)
+        //             })
+        //             .ToListAsync();
+
+        //         var purchaseReturns = await _context.PurchaseReturns
+        //             .AsNoTracking()
+        //             .Where(pr => pr.CompanyId == companyId && pr.Date >= startDate && pr.Date <= endDate)
+        //             .Select(pr => new
+        //             {
+        //                 pr.Date,
+        //                 Amount = (pr.TaxableAmount ?? 0) + (pr.NonVatPurchaseReturn ?? 0)
+        //             })
+        //             .ToListAsync();
+
+        //         // ---------- 3. Group by ENGLISH Year/Month ----------
+        //         var salesMap = salesBills
+        //             .GroupBy(x => (Year: x.Date.Year, Month: x.Date.Month))
+        //             .ToDictionary(g => g.Key, g => g.Sum(x => x.TotalAmount));
+
+        //         var salesReturnMap = salesReturns
+        //             .GroupBy(x => (Year: x.Date.Year, Month: x.Date.Month))
+        //             .ToDictionary(g => g.Key, g => g.Sum(x => x.TotalAmount ?? 0));
+
+        //         var purchaseMap = purchaseBills
+        //             .GroupBy(x => (Year: x.Date.Year, Month: x.Date.Month))
+        //             .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+
+        //         var purchaseReturnMap = purchaseReturns
+        //             .GroupBy(x => (Year: x.Date.Year, Month: x.Date.Month))
+        //             .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+
+        //         // ---------- 4. Build the 12-month axis ----------
+        //         var categories = new List<string>();
+        //         var salesData = new List<decimal>();
+        //         var purchaseData = new List<decimal>();
+
+        //         if (isNepaliFormat)
+        //         {
+        //             string[] nepaliMonths = {
+        //         "Baisakh", "Jestha", "Ashad", "Shrawan", "Bhadra", "Ashwin",
+        //         "Kartik", "Mangsir", "Poush", "Magh", "Falgun", "Chaitra"
+        //     };
+
+        //             int fiscalYearStart = startDate.Month >= 7 ? startDate.Year + 57 : startDate.Year + 56;
+
+        //             for (int i = 0; i < 12; i++)
+        //             {
+        //                 // The English date for this step (e.g., July 2026)
+        //                 var currentDate = startDate.AddMonths(i);
+        //                 var key = (currentDate.Year, currentDate.Month);
+
+        //                 // Determine the corresponding Nepali Month
+        //                 int bsMonthNumber = ((i + 3) % 12) + 1; // 4 (Shrawan) to 3 (Ashad)
+        //                 int bsYear = i <= 8 ? fiscalYearStart : fiscalYearStart + 1;
+        //                 int displayIndex = bsMonthNumber - 1;
+
+        //                 // Label: e.g., "Shrawan 2083"
+        //                 categories.Add($"{nepaliMonths[displayIndex]} {bsYear}");
+
+        //                 // Fetch data using the ENGLISH date key
+        //                 decimal s = salesMap.TryGetValue(key, out var sv) ? sv : 0;
+        //                 decimal sr = salesReturnMap.TryGetValue(key, out var srv) ? srv : 0;
+        //                 decimal p = purchaseMap.TryGetValue(key, out var pv) ? pv : 0;
+        //                 decimal pr = purchaseReturnMap.TryGetValue(key, out var prv) ? prv : 0;
+
+        //                 salesData.Add(s - sr);
+        //                 purchaseData.Add(p - pr);
+        //             }
+        //         }
+        //         else
+        //         {
+        //             var currentMonth = new DateTime(startDate.Year, startDate.Month, 1);
+        //             var endMonth = new DateTime(endDate.Year, endDate.Month, 1);
+
+        //             while (currentMonth <= endMonth)
+        //             {
+        //                 var key = (currentMonth.Year, currentMonth.Month);
+        //                 categories.Add($"{currentMonth:MMM} {currentMonth:yyyy}");
+
+        //                 decimal s = salesMap.TryGetValue(key, out var sv) ? sv : 0;
+        //                 decimal sr = salesReturnMap.TryGetValue(key, out var srv) ? srv : 0;
+        //                 decimal p = purchaseMap.TryGetValue(key, out var pv) ? pv : 0;
+        //                 decimal pr = purchaseReturnMap.TryGetValue(key, out var prv) ? prv : 0;
+
+        //                 salesData.Add(s - sr);
+        //                 purchaseData.Add(p - pr);
+
+        //                 currentMonth = currentMonth.AddMonths(1);
+        //             }
+        //         }
+
+        //         if (categories.Count == 0)
+        //         {
+        //             categories.Add(isNepaliFormat ? "कुनै डाटा उपलब्ध छैन" : "No Data Available");
+        //             salesData.Add(0);
+        //             purchaseData.Add(0);
+        //         }
+
+        //         return new TrendChartData
+        //         {
+        //             Categories = categories,
+        //             Series = new List<TrendSeries>
+        //     {
+        //         new TrendSeries { Name = "Sales",    Data = salesData,    Color = "#3b82f6" },
+        //         new TrendSeries { Name = "Purchase", Data = purchaseData, Color = "#f97316" }
+        //     }
+        //         };
+        //     }
+        //     catch (Exception ex)
+        //     {
+        //         _logger.LogError(ex, "Error building Sales vs Purchase trend for {CompanyId}", companyId);
+
+        //         return new TrendChartData
+        //         {
+        //             Categories = new List<string> { "No Data Available" },
+        //             Series = new List<TrendSeries>
+        //     {
+        //         new TrendSeries { Name = "Sales",    Data = new List<decimal> { 0 }, Color = "#3b82f6" },
+        //         new TrendSeries { Name = "Purchase", Data = new List<decimal> { 0 }, Color = "#f97316" }
+        //     }
+        //         };
+        //     }
+        // }
+
+        public async Task<TrendChartData> GetSalesVsPurchaseTrendAsync(
+            Guid companyId,
+            DateTime startDate,
+            DateTime endDate)
+        {
+            try
+            {
+                // 1. Get DateFormat from DB
+                var company = await _context.Companies
+                    .AsNoTracking()
+                    .Where(c => c.Id == companyId)
+                    .Select(c => new { c.DateFormat })
+                    .FirstOrDefaultAsync();
+
+                bool isNepaliFormat = company?.DateFormat == DateFormatEnum.Nepali;
+
+                // ---------- 2. Fetch raw data ----------
+                var salesBills = await _context.SalesBills
+                    .AsNoTracking()
+                    .Where(sb => sb.CompanyId == companyId && sb.Date >= startDate && sb.Date <= endDate)
+                    .Select(sb => new { sb.NepaliDate, sb.TotalAmount })
+                    .ToListAsync();
+
+                var salesReturns = await _context.SalesReturns
+                    .AsNoTracking()
+                    .Where(sr => sr.CompanyId == companyId && sr.Date >= startDate && sr.Date <= endDate)
+                    .Select(sr => new { sr.NepaliDate, sr.TotalAmount })
+                    .ToListAsync();
+
+                var purchaseBills = await _context.PurchaseBills
+                    .AsNoTracking()
+                    .Where(pb => pb.CompanyId == companyId && pb.Date >= startDate && pb.Date <= endDate)
+                    .Select(pb => new
+                    {
+                        pb.NepaliDate,
+                        Amount = (pb.TaxableAmount ?? 0) + (pb.NonVatPurchase ?? 0)
+                    })
+                    .ToListAsync();
+
+                var purchaseReturns = await _context.PurchaseReturns
+                    .AsNoTracking()
+                    .Where(pr => pr.CompanyId == companyId && pr.Date >= startDate && pr.Date <= endDate)
+                    .Select(pr => new
+                    {
+                        pr.NepaliDate,
+                        Amount = (pr.TaxableAmount ?? 0) + (pr.NonVatPurchaseReturn ?? 0)
+                    })
+                    .ToListAsync();
+
+                // ---------- 3. Group into dictionaries ----------
+                Dictionary<(int Year, int Month), decimal> salesMap;
+                Dictionary<(int Year, int Month), decimal> salesReturnMap;
+                Dictionary<(int Year, int Month), decimal> purchaseMap;
+                Dictionary<(int Year, int Month), decimal> purchaseReturnMap;
+
+                if (isNepaliFormat)
+                {
+                    salesMap = salesBills
+                        .Where(x => !string.IsNullOrEmpty(x.NepaliDate))
+                        .GroupBy(x => (
+                            Year: int.Parse(x.NepaliDate!.Split('-')[0]),
+                            Month: int.Parse(x.NepaliDate!.Split('-')[1])))
+                        .ToDictionary(g => g.Key, g => g.Sum(x => x.TotalAmount));
+
+                    salesReturnMap = salesReturns
+                        .Where(x => !string.IsNullOrEmpty(x.NepaliDate))
+                        .GroupBy(x => (
+                            Year: int.Parse(x.NepaliDate!.Split('-')[0]),
+                            Month: int.Parse(x.NepaliDate!.Split('-')[1])))
+                        .ToDictionary(g => g.Key, g => g.Sum(x => x.TotalAmount ?? 0));
+
+                    purchaseMap = purchaseBills
+                        .Where(x => !string.IsNullOrEmpty(x.NepaliDate))
+                        .GroupBy(x => (
+                            Year: int.Parse(x.NepaliDate!.Split('-')[0]),
+                            Month: int.Parse(x.NepaliDate!.Split('-')[1])))
+                        .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+
+                    purchaseReturnMap = purchaseReturns
+                        .Where(x => !string.IsNullOrEmpty(x.NepaliDate))
+                        .GroupBy(x => (
+                            Year: int.Parse(x.NepaliDate!.Split('-')[0]),
+                            Month: int.Parse(x.NepaliDate!.Split('-')[1])))
+                        .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+                }
+                else
+                {
+                    // English fallback (if needed)
+                    var sales = await _context.SalesBills
+                        .AsNoTracking()
+                        .Where(sb => sb.CompanyId == companyId && sb.Date >= startDate && sb.Date <= endDate)
+                        .Select(sb => new { sb.Date, sb.TotalAmount }).ToListAsync();
+                    salesMap = sales.GroupBy(x => (Year: x.Date.Year, Month: x.Date.Month))
+                        .ToDictionary(g => g.Key, g => g.Sum(x => x.TotalAmount));
+
+                    var salesRet = await _context.SalesReturns
+                        .AsNoTracking()
+                        .Where(sr => sr.CompanyId == companyId && sr.Date >= startDate && sr.Date <= endDate)
+                        .Select(sr => new { sr.Date, sr.TotalAmount }).ToListAsync();
+                    salesReturnMap = salesRet.GroupBy(x => (Year: x.Date.Year, Month: x.Date.Month))
+                        .ToDictionary(g => g.Key, g => g.Sum(x => x.TotalAmount ?? 0));
+
+                    var purchases = await _context.PurchaseBills
+                        .AsNoTracking()
+                        .Where(pb => pb.CompanyId == companyId && pb.Date >= startDate && pb.Date <= endDate)
+                        .Select(pb => new { pb.Date, Amount = (pb.TaxableAmount ?? 0) + (pb.NonVatPurchase ?? 0) }).ToListAsync();
+                    purchaseMap = purchases.GroupBy(x => (Year: x.Date.Year, Month: x.Date.Month))
+                        .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+
+                    var purchasesRet = await _context.PurchaseReturns
+                        .AsNoTracking()
+                        .Where(pr => pr.CompanyId == companyId && pr.Date >= startDate && pr.Date <= endDate)
+                        .Select(pr => new { pr.Date, Amount = (pr.TaxableAmount ?? 0) + (pr.NonVatPurchaseReturn ?? 0) }).ToListAsync();
+                    purchaseReturnMap = purchasesRet.GroupBy(x => (Year: x.Date.Year, Month: x.Date.Month))
+                        .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+                }
+
+                // ---------- 4. Build the 12-month axis ----------
+                var categories = new List<string>();
+                var salesData = new List<decimal>();
+                var purchaseData = new List<decimal>();
+
+                if (isNepaliFormat)
+                {
+                    string[] nepaliMonths = {
+                "Baisakh", "Jestha", "Ashad", "Shrawan", "Bhadra", "Ashwin",
+                "Kartik", "Mangsir", "Poush", "Magh", "Falgun", "Chaitra"
+            };
+
+                    // ✅ EXACT SAME LOGIC AS FIRST CODE: Find the fiscal year from the data
+                    var allYears = salesMap.Keys.Select(k => k.Year)
+                        .Union(salesReturnMap.Keys.Select(k => k.Year))
+                        .Union(purchaseMap.Keys.Select(k => k.Year))
+                        .Union(purchaseReturnMap.Keys.Select(k => k.Year))
+                        .Distinct()
+                        .OrderBy(y => y)
+                        .ToList();
+
+                    // If no data, use default years
+                    if (!allYears.Any())
+                    {
+                        int defaultYear = DateTime.Now.Year + 57;
+                        allYears.Add(defaultYear);
+                        allYears.Add(defaultYear + 1);
+                    }
+
+                    int fiscalYearStart = allYears.First();
+
+                    // Loop through exactly 12 months of the fiscal year
+                    for (int i = 0; i < 12; i++)
+                    {
+                        int bsMonthNumber = ((i + 3) % 12) + 1; // 4 (Shrawan) to 3 (Ashad)
+
+                        int bsYear;
+                        int displayIndex;
+
+                        if (i <= 8) // Shrawan (4) to Chaitra (12)
+                        {
+                            bsYear = fiscalYearStart;
+                            displayIndex = bsMonthNumber - 1;
+                        }
+                        else // Baisakh (1) to Ashad (3)
+                        {
+                            bsYear = fiscalYearStart + 1;
+                            displayIndex = bsMonthNumber - 1;
+                        }
+
+                        categories.Add($"{nepaliMonths[displayIndex]} {bsYear}");
+
+                        var key = (bsYear, bsMonthNumber);
+
+                        decimal s = salesMap.TryGetValue(key, out var sv) ? sv : 0;
+                        decimal sr = salesReturnMap.TryGetValue(key, out var srv) ? srv : 0;
+                        decimal p = purchaseMap.TryGetValue(key, out var pv) ? pv : 0;
+                        decimal pr = purchaseReturnMap.TryGetValue(key, out var prv) ? prv : 0;
+
+                        salesData.Add(s - sr);
+                        purchaseData.Add(p - pr);
+                    }
+                }
+                else
+                {
+                    var currentMonth = new DateTime(startDate.Year, startDate.Month, 1);
+                    var endMonth = new DateTime(endDate.Year, endDate.Month, 1);
+
+                    while (currentMonth <= endMonth)
+                    {
+                        var key = (currentMonth.Year, currentMonth.Month);
+                        categories.Add($"{currentMonth:MMM} {currentMonth:yyyy}");
+
+                        decimal s = salesMap.TryGetValue(key, out var sv) ? sv : 0;
+                        decimal sr = salesReturnMap.TryGetValue(key, out var srv) ? srv : 0;
+                        decimal p = purchaseMap.TryGetValue(key, out var pv) ? pv : 0;
+                        decimal pr = purchaseReturnMap.TryGetValue(key, out var prv) ? prv : 0;
+
+                        salesData.Add(s - sr);
+                        purchaseData.Add(p - pr);
+
+                        currentMonth = currentMonth.AddMonths(1);
+                    }
+                }
+
+                if (categories.Count == 0)
+                {
+                    categories.Add(isNepaliFormat ? "कुनै डाटा उपलब्ध छैन" : "No Data Available");
+                    salesData.Add(0);
+                    purchaseData.Add(0);
+                }
+
+                return new TrendChartData
+                {
+                    Categories = categories,
+                    Series = new List<TrendSeries>
+            {
+                new TrendSeries { Name = "Sales",    Data = salesData,    Color = "#3b82f6" },
+                new TrendSeries { Name = "Purchase", Data = purchaseData, Color = "#f97316" }
+            }
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error building Sales vs Purchase trend for {CompanyId}", companyId);
+
+                return new TrendChartData
+                {
+                    Categories = new List<string> { "No Data Available" },
+                    Series = new List<TrendSeries>
+            {
+                new TrendSeries { Name = "Sales",    Data = new List<decimal> { 0 }, Color = "#3b82f6" },
+                new TrendSeries { Name = "Purchase", Data = new List<decimal> { 0 }, Color = "#f97316" }
             }
                 };
             }

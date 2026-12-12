@@ -109,6 +109,84 @@ namespace SkyForge.Controllers.Retailer
             }
         }
 
+        // [HttpGet("retailerDashboard/sales-vs-purchase-trend")]
+        // public async Task<IActionResult> GetSalesVsPurchaseTrend(
+        //     [FromQuery] Guid companyId,
+        //     [FromQuery] string? fiscalYearJson)
+        // {
+        //     try
+        //     {
+        //         FiscalYearInfo? fiscalYear = null;
+        //         if (!string.IsNullOrEmpty(fiscalYearJson))
+        //         {
+        //             try { fiscalYear = JsonSerializer.Deserialize<FiscalYearInfo>(fiscalYearJson); }
+        //             catch (JsonException ex) { _logger.LogWarning(ex, "Bad fiscal year JSON"); }
+        //         }
+
+        //         DateTime startDate, endDate;
+        //         if (fiscalYear != null && fiscalYear.StartDate != default)
+        //         {
+        //             startDate = fiscalYear.StartDate;
+        //             endDate = DateTime.Now <= fiscalYear.EndDate ? DateTime.Now : fiscalYear.EndDate;
+        //         }
+        //         else
+        //         {
+        //             endDate = DateTime.Now;
+        //             startDate = endDate.AddYears(-1);
+        //         }
+
+        //         // ✅ No _context here — service resolves DateFormat internally
+        //         var trend = await _dashboardService.GetSalesVsPurchaseTrendAsync(
+        //             companyId, startDate, endDate, null);
+
+        //         return Ok(new { success = true, data = trend });
+        //     }
+        //     catch (Exception ex)
+        //     {
+        //         _logger.LogError(ex, "Error getting sales vs purchase trend for company {CompanyId}", companyId);
+        //         return StatusCode(500, new { success = false, error = ex.Message });
+        //     }
+        // }
+
+        [HttpGet("retailerDashboard/sales-vs-purchase-trend")]
+        public async Task<IActionResult> GetSalesVsPurchaseTrend(
+            [FromQuery] Guid companyId,
+            [FromQuery] string? fiscalYearJson)
+        {
+            try
+            {
+                FiscalYearInfo? fiscalYear = null;
+                if (!string.IsNullOrEmpty(fiscalYearJson))
+                {
+                    try { fiscalYear = JsonSerializer.Deserialize<FiscalYearInfo>(fiscalYearJson); }
+                    catch (JsonException ex) { _logger.LogWarning(ex, "Bad fiscal year JSON"); }
+                }
+
+                DateTime startDate, endDate;
+                if (fiscalYear != null && fiscalYear.StartDate != default)
+                {
+                    startDate = fiscalYear.StartDate;
+                    endDate = DateTime.Now <= fiscalYear.EndDate ? DateTime.Now : fiscalYear.EndDate;
+                }
+                else
+                {
+                    endDate = DateTime.Now;
+                    startDate = endDate.AddYears(-1);
+                }
+
+                // ✅ Pass exactly 3 parameters
+                var trend = await _dashboardService.GetSalesVsPurchaseTrendAsync(
+                    companyId, startDate, endDate);
+
+                return Ok(new { success = true, data = trend });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting sales vs purchase trend for company {CompanyId}", companyId);
+                return StatusCode(500, new { success = false, error = ex.Message });
+            }
+        }
+
         [HttpGet("retailerDashboard/topitems")]
         public async Task<IActionResult> GetTopItems(
             [FromQuery] Guid companyId,

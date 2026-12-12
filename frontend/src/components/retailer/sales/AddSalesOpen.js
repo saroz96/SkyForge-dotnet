@@ -5965,7 +5965,7 @@ const AddSalesOpen = () => {
                                                                         : `Total: ${totalStock} | Used in current bill: ${usedStock} | Available: ${availableStock}\nOut of stock`
                                                                     }
                                                                 >
-                                                                    <td className="align-middle" style={{ padding: '3px' }}>{new Date(entry.date).toLocaleDateString()}</td>
+                                                                    <td className="align-middle" style={{ padding: '3px' }}>{entry.nepaliDate}</td>
                                                                     <td className="align-middle" style={{ padding: '3px' }}>{entry.batchNumber || 'N/A'}</td>
                                                                     <td className="align-middle" style={{ padding: '3px' }}>{new Date(entry.expiryDate).toLocaleDateString()}</td>
                                                                     <td className="align-middle fw-semibold" style={{ padding: '3px' }}>

@@ -52,6 +52,7 @@ using SkyForge.Services.Retailer.CashCounterServices;
 using SkyForge.Services.AttendanceServices;
 using SkyForge.Services.DeviceServices;
 using PuppeteerSharp;
+using SkyForge.Services.Hms;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -215,6 +216,22 @@ builder.Services.AddScoped<IAuditService, AuditService>();
 builder.Services.AddScoped<IAuditReportService, AuditReportService>();
 builder.Services.AddScoped<IPdfService, PdfService>();
 builder.Services.AddSingleton<IAuthorizationHandler, TradeTypeAuthorizationHandler>();
+
+
+// HMS
+builder.Services.AddScoped<IUhidGenerator, UhidGenerator>();
+builder.Services.AddScoped<IDuplicatePatientDetector, DuplicatePatientDetector>();
+builder.Services.AddScoped<IPatientService, PatientService>();
+builder.Services.AddScoped<IPatientMergeService, PatientMergeService>();
+builder.Services.AddScoped<IDoctorService, DoctorService>();
+builder.Services.AddScoped<IAvailabilityService, AvailabilityService>();
+builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+builder.Services.AddScoped<IQueueService, QueueService>();
+builder.Services.AddScoped<IEncounterService, EncounterService>();
+builder.Services.AddScoped<IDiagnosisService, DiagnosisService>();
+builder.Services.AddScoped<IPrescriptionService, PrescriptionService>();
+
+
 builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddMemoryCache();
