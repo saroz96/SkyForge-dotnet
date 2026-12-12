@@ -523,7 +523,7 @@
 /* ============================================
    Chart-shaped loading placeholder
    (draws itself in — not a skeleton)
-   ============================================ */
+   ============================================
 .sc-chart-placeholder {
   position: relative;
   width: 100%;
@@ -545,7 +545,6 @@
   display: block;
 }
 
-/* Area under the curve fades in */
 .sc-placeholder-area {
   opacity: 0;
   animation: sc-areaIn 1s ease-out 0.15s forwards;
@@ -557,7 +556,6 @@
   }
 }
 
-/* Main line draws from left to right, then gently loops */
 .sc-placeholder-line {
   stroke-dasharray: 800;
   stroke-dashoffset: 800;
@@ -579,7 +577,6 @@
   }
 }
 
-/* Secondary dashed line pulses in subtly */
 .sc-placeholder-line-secondary {
   opacity: 0;
   animation: sc-secondaryPulse 2.4s ease-in-out infinite;
@@ -596,7 +593,6 @@
   }
 }
 
-/* The "cursor" travelling along the line */
 .sc-placeholder-cursor {
   filter: drop-shadow(0 0 4px rgba(37, 99, 235, 0.6));
   opacity: 0;
@@ -618,7 +614,6 @@
   }
 }
 
-/* Caption */
 .sc-placeholder-caption {
   position: absolute;
   bottom: 10px;
@@ -653,7 +648,6 @@
   }
 }
 
-/* Live progress dot */
 .sc-placeholder-dot {
   width: 6px;
   height: 6px;
@@ -675,7 +669,6 @@
   }
 }
 
-/* Dark mode */
 @media (prefers-color-scheme: dark) {
   .sc-chart-placeholder {
     background: linear-gradient(
@@ -698,3 +691,128 @@
     box-shadow: 0 0 0 0 rgba(96, 165, 250, 0.6);
   }
 }
+  */
+
+/* ============================================
+   Ghost chart — user's real shape, faded, with shimmer
+   ============================================ */
+.sc-ghost-chart {
+  position: relative;
+  width: 100%;
+  height: 220px;
+  border-radius: var(--sc-radius-sm);
+  overflow: hidden;
+  background: linear-gradient(
+    120deg,
+    rgba(37, 99, 235, 0.02) 0%,
+    rgba(37, 99, 235, 0.05) 50%,
+    rgba(37, 99, 235, 0.02) 100%
+  );
+  animation: sc-fadeIn 0.25s ease-out forwards;
+}
+
+.sc-ghost-chart-inner {
+  position: absolute;
+  inset: 0;
+  opacity: 0.45;
+  filter: grayscale(15%);
+  pointer-events: none;
+}
+
+/* Shimmer sweep across the ghost shape */
+.sc-ghost-shimmer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    rgba(37, 99, 235, 0.08) 45%,
+    rgba(37, 99, 235, 0.15) 50%,
+    rgba(37, 99, 235, 0.08) 55%,
+    transparent 80%
+  );
+  background-size: 250% 100%;
+  animation: sc-shimmer 1.8s linear infinite;
+  mix-blend-mode: overlay;
+}
+
+@keyframes sc-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.sc-ghost-caption {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(37, 99, 235, 0.12);
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: #2563eb;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+  animation: sc-captionFade 0.3s ease-out forwards;
+}
+
+@keyframes sc-captionFade {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* Dark mode */
+@media (prefers-color-scheme: dark) {
+  .sc-ghost-chart {
+    background: linear-gradient(
+      120deg,
+      rgba(96, 165, 250, 0.04) 0%,
+      rgba(96, 165, 250, 0.08) 50%,
+      rgba(96, 165, 250, 0.04) 100%
+    );
+  }
+  .sc-ghost-shimmer {
+    background: linear-gradient(
+      100deg,
+      transparent 20%,
+      rgba(147, 197, 253, 0.1) 45%,
+      rgba(147, 197, 253, 0.18) 50%,
+      rgba(147, 197, 253, 0.1) 55%,
+      transparent 80%
+    );
+    background-size: 250% 100%;
+  }
+  .sc-ghost-caption {
+    background: rgba(30, 41, 59, 0.92);
+    border-color: rgba(96, 165, 250, 0.2);
+    color: #93c5fd;
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .sc-ghost-shimmer {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* Keep the previous placeholder styles (unchanged) */
