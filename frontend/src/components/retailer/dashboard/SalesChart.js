@@ -410,79 +410,241 @@ import './SalesChart.css';
 // Ghost chart: renders the user's actual data as a faded
 // "loading" state with a shimmer sweep. Real shape, not fake.
 // ────────────────────────────────────────────────────────────
+// const GhostChart = ({ categories = [], seriesData = [] }) => {
+//   const safeCategories = categories.length ? categories : ['', '', '', '', '', ''];
+//   const safeSeries = seriesData.length ? seriesData : [0, 0, 0, 0, 0, 0];
+
+//   const options = {
+//     chart: {
+//       type: 'area',
+//       height: '100%',
+//       toolbar: { show: false },
+//       zoom: { enabled: false },
+//       animations: { enabled: false },
+//       sparkline: { enabled: false },
+//       background: 'transparent',
+//     },
+//     colors: ['#2563eb'],
+//     dataLabels: { enabled: false },
+//     stroke: { curve: 'smooth', width: 2.5, colors: ['#2563eb'] },
+//     fill: {
+//       type: 'gradient',
+//       gradient: {
+//         shadeIntensity: 1,
+//         opacityFrom: 0.22,
+//         opacityTo: 0.02,
+//         stops: [0, 90, 100],
+//       },
+//     },
+//     xaxis: {
+//       categories: safeCategories,
+//       labels: {
+//         style: { colors: '#c7d0db', fontSize: '10px', fontWeight: 400 },
+//         offsetY: -3,
+//       },
+//       axisBorder: { show: false },
+//       axisTicks: { show: false },
+//     },
+//     yaxis: {
+//       labels: {
+//         formatter: (val) => {
+//           if (val >= 10000000) return 'Rs. ' + (val / 10000000).toFixed(1) + 'Cr';
+//           if (val >= 100000) return 'Rs. ' + (val / 100000).toFixed(1) + 'L';
+//           if (val >= 1000) return 'Rs. ' + (val / 1000).toFixed(1) + 'K';
+//           return 'Rs. ' + val.toLocaleString();
+//         },
+//         style: { colors: '#c7d0db', fontSize: '9px', fontWeight: 400 },
+//         offsetX: -5,
+//       },
+//       axisBorder: { show: false },
+//       axisTicks: { show: false },
+//     },
+//     tooltip: { enabled: false },
+//     grid: {
+//       borderColor: '#eef1f5',
+//       strokeDashArray: 4,
+//       padding: { left: 0, right: 0, top: 5, bottom: 5 },
+//     },
+//     legend: { show: false },
+//   };
+
+//   return (
+//     <div className="sc-ghost-chart" role="status" aria-live="polite">
+//       <div className="sc-ghost-chart-inner">
+//         <ReactApexChart
+//           options={options}
+//           series={[{ name: 'Net Sales', data: safeSeries }]}
+//           type="area"
+//           height={220}
+//         />
+//       </div>
+
+//       {/* Shimmer sweep across the ghost */}
+//       <div className="sc-ghost-shimmer" />
+
+//       {/* Caption */}
+//       <div className="sc-ghost-caption">
+//         <span className="sc-placeholder-dot" />
+//         <span>Updating your sales data…</span>
+//       </div>
+//     </div>
+//   );
+// };
+
+// ────────────────────────────────────────────────────────────
+// Animated GhostChart — the user's real line draws itself,
+// a cursor dot traces the actual data path.
+// ────────────────────────────────────────────────────────────
 const GhostChart = ({ categories = [], seriesData = [] }) => {
   const safeCategories = categories.length ? categories : ['', '', '', '', '', ''];
   const safeSeries = seriesData.length ? seriesData : [0, 0, 0, 0, 0, 0];
 
-  const options = {
-    chart: {
-      type: 'area',
-      height: '100%',
-      toolbar: { show: false },
-      zoom: { enabled: false },
-      animations: { enabled: false },
-      sparkline: { enabled: false },
-      background: 'transparent',
-    },
-    colors: ['#2563eb'],
-    dataLabels: { enabled: false },
-    stroke: { curve: 'smooth', width: 2.5, colors: ['#2563eb'] },
-    fill: {
-      type: 'gradient',
-      gradient: {
-        shadeIntensity: 1,
-        opacityFrom: 0.22,
-        opacityTo: 0.02,
-        stops: [0, 90, 100],
-      },
-    },
-    xaxis: {
-      categories: safeCategories,
-      labels: {
-        style: { colors: '#c7d0db', fontSize: '10px', fontWeight: 400 },
-        offsetY: -3,
-      },
-      axisBorder: { show: false },
-      axisTicks: { show: false },
-    },
-    yaxis: {
-      labels: {
-        formatter: (val) => {
-          if (val >= 10000000) return 'Rs. ' + (val / 10000000).toFixed(1) + 'Cr';
-          if (val >= 100000) return 'Rs. ' + (val / 100000).toFixed(1) + 'L';
-          if (val >= 1000) return 'Rs. ' + (val / 1000).toFixed(1) + 'K';
-          return 'Rs. ' + val.toLocaleString();
-        },
-        style: { colors: '#c7d0db', fontSize: '9px', fontWeight: 400 },
-        offsetX: -5,
-      },
-      axisBorder: { show: false },
-      axisTicks: { show: false },
-    },
-    tooltip: { enabled: false },
-    grid: {
-      borderColor: '#eef1f5',
-      strokeDashArray: 4,
-      padding: { left: 0, right: 0, top: 5, bottom: 5 },
-    },
-    legend: { show: false },
+  // ── Build the SVG path that matches the real data ──
+  // We map data points onto a 1000×220 viewBox (same aspect as chart).
+  const W = 1000;
+  const H = 220;
+  const PAD_X = 20;
+  const PAD_Y = 20;
+  const chartW = W - PAD_X * 2;
+  const chartH = H - PAD_Y * 2;
+
+  const maxVal = Math.max(...safeSeries, 1);
+  const minVal = 0;
+  const stepX = safeSeries.length > 1 ? chartW / (safeSeries.length - 1) : 0;
+
+  const points = safeSeries.map((v, i) => {
+    const x = PAD_X + i * stepX;
+    const y = PAD_Y + chartH - ((v - minVal) / (maxVal - minVal)) * chartH;
+    return [x, y];
+  });
+
+  // Smooth path (Catmull-Rom → cubic Bezier approximation)
+  const buildSmoothPath = (pts) => {
+    if (pts.length < 2) return '';
+    let d = `M ${pts[0][0]},${pts[0][1]}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i];
+      const p1 = pts[i];
+      const p2 = pts[i + 1];
+      const p3 = pts[i + 2] || p2;
+      const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
+      const cp1y = p1[1] + (p2[1] - p0[1]) / 6;
+      const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
+      const cp2y = p2[1] - (p3[1] - p1[1]) / 6;
+      d += ` C ${cp1x},${cp1y} ${cp2x},${cp2y} ${p2[0]},${p2[1]}`;
+    }
+    return d;
   };
+
+  const linePath = buildSmoothPath(points);
+  const areaPath = linePath
+    ? `${linePath} L ${points[points.length - 1][0]},${H - PAD_Y} L ${points[0][0]},${H - PAD_Y} Z`
+    : '';
 
   return (
     <div className="sc-ghost-chart" role="status" aria-live="polite">
-      <div className="sc-ghost-chart-inner">
-        <ReactApexChart
-          options={options}
-          series={[{ name: 'Net Sales', data: safeSeries }]}
-          type="area"
-          height={220}
-        />
-      </div>
+      <svg
+        className="sc-ghost-svg"
+        viewBox={`0 0 ${W} ${H}`}
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <defs>
+          {/* Area fill under the line */}
+          <linearGradient id="scGhostArea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#2563eb" stopOpacity="0.20" />
+            <stop offset="100%" stopColor="#2563eb" stopOpacity="0" />
+          </linearGradient>
 
-      {/* Shimmer sweep across the ghost */}
-      <div className="sc-ghost-shimmer" />
+          {/* Gradient for the moving stroke so the "draw head" glows */}
+          <linearGradient id="scGhostStroke" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#2563eb" stopOpacity="0.15" />
+            <stop offset="45%" stopColor="#2563eb" stopOpacity="0.55" />
+            <stop offset="55%" stopColor="#2563eb" stopOpacity="1" />
+            <stop offset="100%" stopColor="#2563eb" stopOpacity="0.15" />
+            <animate
+              attributeName="x1"
+              values="-1;1"
+              dur="2.2s"
+              repeatCount="indefinite"
+            />
+            <animate
+              attributeName="x2"
+              values="0;2"
+              dur="2.2s"
+              repeatCount="indefinite"
+            />
+          </linearGradient>
+        </defs>
 
-      {/* Caption */}
+        {/* Faint grid lines — matches the real chart's feel */}
+        {[0.25, 0.5, 0.75].map((ratio) => (
+          <line
+            key={ratio}
+            x1={PAD_X}
+            y1={PAD_Y + chartH * ratio}
+            x2={W - PAD_X}
+            y2={PAD_Y + chartH * ratio}
+            stroke="#eef1f5"
+            strokeDasharray="4 6"
+            strokeWidth="1"
+          />
+        ))}
+
+        {/* Area fill (fades in softly, stays static behind the drawing line) */}
+        {areaPath && (
+          <path
+            d={areaPath}
+            fill="url(#scGhostArea)"
+            className="sc-ghost-area"
+          />
+        )}
+
+        {/* The animated line: draws itself left→right, loops */}
+        {linePath && (
+          <path
+            d={linePath}
+            fill="none"
+            stroke="url(#scGhostStroke)"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="sc-ghost-line"
+          />
+        )}
+
+        {/* Data points: small circles, pop in after the line passes */}
+        {points.map(([x, y], i) => (
+          <circle
+            key={i}
+            cx={x}
+            cy={y}
+            r="2.5"
+            fill="#fff"
+            stroke="#2563eb"
+            strokeWidth="1.5"
+            className="sc-ghost-dot"
+            style={{ animationDelay: `${(i / points.length) * 2.2}s` }}
+          />
+        ))}
+
+        {/* Travelling cursor: a glowing dot that runs along the actual path */}
+        {linePath && (
+          <g className="sc-ghost-cursor-group">
+            <circle r="7" fill="#2563eb" opacity="0.18" />
+            <circle r="4" fill="#2563eb" />
+            <circle r="4" fill="#2563eb" opacity="0.9">
+              <animateMotion
+                dur="2.2s"
+                repeatCount="indefinite"
+                path={linePath}
+                rotate="auto"
+              />
+            </circle>
+          </g>
+        )}
+      </svg>
+
       <div className="sc-ghost-caption">
         <span className="sc-placeholder-dot" />
         <span>Updating your sales data…</span>
