@@ -375,10 +375,10 @@ const PieChartSkeleton = () => {
         </text>
       </svg>
 
-      <div className="pie-skeleton-caption">
+      {/* <div className="pie-skeleton-caption">
         <span className="pie-skeleton-dot" />
         <span>Preparing your breakdown…</span>
-      </div>
+      </div> */}
     </div>
   );
 };
