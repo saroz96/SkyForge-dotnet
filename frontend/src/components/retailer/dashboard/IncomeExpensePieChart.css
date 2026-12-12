@@ -716,3 +716,150 @@
         color: #fca5a5;
     }
 }
+
+/* ============================================
+   Pie chart skeleton (donut draws itself in)
+   ============================================ */
+.pie-skeleton {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--pie-radius-sm);
+  background: linear-gradient(
+    120deg,
+    rgba(37, 99, 235, 0.02) 0%,
+    rgba(37, 99, 235, 0.05) 50%,
+    rgba(37, 99, 235, 0.02) 100%
+  );
+  animation: pie-fadeIn 0.25s ease-out forwards;
+  overflow: hidden;
+}
+
+.pie-skeleton-svg {
+  width: 65%;
+  max-width: 220px;
+  height: auto;
+  display: block;
+}
+
+/* Each arc draws from its start to its end then fades */
+.pie-skeleton-arc {
+  transform-origin: 50px 50px;
+  opacity: 0;
+  animation-name: pie-arcIn;
+  animation-iteration-count: infinite;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes pie-arcIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) rotate(-15deg);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.85) rotate(10deg);
+  }
+}
+
+/* Caption pill */
+.pie-skeleton-caption {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(37, 99, 235, 0.12);
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: #2563eb;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+  animation: pie-skeleton-captionFade 0.4s ease-out 0.2s backwards;
+}
+
+@keyframes pie-skeleton-captionFade {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.pie-skeleton-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2563eb;
+  box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.6);
+  animation: pie-skeleton-dotPulse 1.4s ease-out infinite;
+}
+
+@keyframes pie-skeleton-dotPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(37, 99, 235, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
+  }
+}
+
+/* Dark mode */
+@media (prefers-color-scheme: dark) {
+  .pie-skeleton {
+    background: linear-gradient(
+      120deg,
+      rgba(96, 165, 250, 0.04) 0%,
+      rgba(96, 165, 250, 0.08) 50%,
+      rgba(96, 165, 250, 0.04) 100%
+    );
+  }
+
+  .pie-skeleton-caption {
+    background: rgba(30, 41, 59, 0.85);
+    border-color: rgba(96, 165, 250, 0.2);
+    color: #93c5fd;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  }
+
+  .pie-skeleton-dot {
+    background: #60a5fa;
+    box-shadow: 0 0 0 0 rgba(96, 165, 250, 0.6);
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .pie-skeleton-arc {
+    animation: none;
+    opacity: 0.85;
+  }
+  .pie-skeleton-dot {
+    animation: none;
+  }
+}
