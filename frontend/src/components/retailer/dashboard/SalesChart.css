@@ -523,7 +523,7 @@
 /* ============================================
    Chart-shaped loading placeholder
    (draws itself in — not a skeleton)
-   ============================================
+   ============================================ */
 .sc-chart-placeholder {
   position: relative;
   width: 100%;
@@ -545,6 +545,7 @@
   display: block;
 }
 
+/* Area under the curve fades in */
 .sc-placeholder-area {
   opacity: 0;
   animation: sc-areaIn 1s ease-out 0.15s forwards;
@@ -556,6 +557,7 @@
   }
 }
 
+/* Main line draws from left to right, then gently loops */
 .sc-placeholder-line {
   stroke-dasharray: 800;
   stroke-dashoffset: 800;
@@ -577,6 +579,7 @@
   }
 }
 
+/* Secondary dashed line pulses in subtly */
 .sc-placeholder-line-secondary {
   opacity: 0;
   animation: sc-secondaryPulse 2.4s ease-in-out infinite;
@@ -593,6 +596,7 @@
   }
 }
 
+/* The "cursor" travelling along the line */
 .sc-placeholder-cursor {
   filter: drop-shadow(0 0 4px rgba(37, 99, 235, 0.6));
   opacity: 0;
@@ -614,6 +618,7 @@
   }
 }
 
+/* Caption */
 .sc-placeholder-caption {
   position: absolute;
   bottom: 10px;
@@ -648,6 +653,7 @@
   }
 }
 
+/* Live progress dot */
 .sc-placeholder-dot {
   width: 6px;
   height: 6px;
@@ -669,6 +675,7 @@
   }
 }
 
+/* Dark mode */
 @media (prefers-color-scheme: dark) {
   .sc-chart-placeholder {
     background: linear-gradient(
@@ -691,7 +698,6 @@
     box-shadow: 0 0 0 0 rgba(96, 165, 250, 0.6);
   }
 }
-  */
 
 /* ============================================
    Ghost chart — user's real shape, faded, with shimmer
