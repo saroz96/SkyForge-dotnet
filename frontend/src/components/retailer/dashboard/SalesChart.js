@@ -376,19 +376,19 @@ const SalesChart = ({ companyId, companyName, fiscalYearJson }) => {
 
       <div className="sc-chart-body">
         <div className="sc-chart-wrapper" style={{ height: 220 }}>
-          {showFirstLoadSpinner ? (
+          {/* {showFirstLoadSpinner ? (
             <div className="sc-chart-loading">
               <div className="sc-spinner" />
               <p className="sc-loading-text">Loading chart data...</p>
             </div>
-          ) : (
+          ) : ( */}
             <ReactApexChart
               options={options}
               series={series}
               type="area"
               height={220}
             />
-          )}
+          {/* )} */}
         </div>
       </div>
     </div>
