@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using SkyForge.Models.Hms.DoctorModel;
 using SkyForge.Models.Hms.EncounterModel;
 using SkyForge.Models.Hms.PatientModel;
-
+using SkyForge.Models.CompanyModel;
 namespace SkyForge.Models.Hms.PrescriptionModel
 {
     public enum PrescriptionStatus { Draft, Finalized, Cancelled, Amended }
@@ -40,6 +40,8 @@ namespace SkyForge.Models.Hms.PrescriptionModel
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+        public Company Company { get; set; } = null!;
     }
 
     public class PrescriptionItem
@@ -48,14 +50,14 @@ namespace SkyForge.Models.Hms.PrescriptionModel
         public int PrescriptionId { get; set; }
         public Prescription Prescription { get; set; } = null!;
 
-        public int MedicationId { get; set; }
+        public int? MedicationId { get; set; }
         public Medication Medication { get; set; } = null!;
 
         // Snapshots
         [MaxLength(300)] public string DrugName { get; set; } = "";
         [MaxLength(200)] public string? GenericName { get; set; }
-        [MaxLength(50)]  public string? Strength { get; set; }
-        [MaxLength(20)]  public string? Form { get; set; }
+        [MaxLength(50)] public string? Strength { get; set; }
+        [MaxLength(20)] public string? Form { get; set; }
 
         // Structured dosage
         public decimal Dose { get; set; }                       // 500
@@ -68,7 +70,7 @@ namespace SkyForge.Models.Hms.PrescriptionModel
         public decimal? QuantityToDispense { get; set; }
 
         public DateTime? StartDate { get; set; }
-        public DateTime? EndDate   { get; set; }
+        public DateTime? EndDate { get; set; }
 
         [MaxLength(500)] public string? Instructions { get; set; }
         public bool IsPrn { get; set; }

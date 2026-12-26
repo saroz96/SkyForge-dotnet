@@ -729,7 +729,711 @@ namespace SkyForge.Services.Retailer.PurchaseServices
             }
         }
 
-        // Helper class to store item calculations
+        public async Task<PurchaseBill> CreateImportPurchaseBillAsync(
+            CreatePurchaseBillDTO dto, Guid userId, Guid companyId, Guid fiscalYearId)
+        {
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                // Validate company and fiscal year
+                var company = await _context.Companies.FindAsync(companyId);
+                if (company == null)
+                    throw new ArgumentException("Company not found");
+
+                var fiscalYear = await _context.FiscalYears.FindAsync(fiscalYearId);
+                if (fiscalYear == null || fiscalYear.CompanyId != companyId)
+                    throw new ArgumentException("Invalid fiscal year");
+
+                var defaultStore = await GetDefaultStoreAsync(companyId);
+                var defaultRack = defaultStore != null ? await GetDefaultRackAsync(defaultStore.Id) : null;
+
+                var purchaseAccountId = await GetDefaultAccountIdAsync("Purchase", companyId);
+                var vatAccountId = await GetDefaultAccountIdAsync("VAT", companyId);
+                var roundOffAccountId = await GetDefaultAccountIdAsync("Rounded Off", companyId);
+                var cashAccountId = await GetDefaultAccountIdAsync("Cash in Hand", companyId);
+
+                // ===== IMPORT SUPPORT =====
+                bool isImport = dto.IsImport;
+                decimal exchangeRate = dto.ExchangeRate ?? 1m;
+                decimal cifValue = dto.CifValue ?? 0m;
+
+                // NPR CIF is derived from the foreign-currency invoice when supplied.
+                if (isImport && dto.ForeignCifAmount.HasValue && dto.ExchangeRate.HasValue)
+                    cifValue = Math.Round(dto.ForeignCifAmount.Value * exchangeRate, 2, MidpointRounding.AwayFromZero);
+
+                // Import VAT is creditable only for a VAT-registered company on a non-exempt bill.
+                bool vatCreditEligible = isImport && company.VatEnabled && !dto.IsVatExempt;
+
+                // Load import component definitions once (only if import)
+                Dictionary<Guid, ImportCostComponent> componentDefs = new();
+                List<ImportComponentCalculation> computedComponents = new();
+                if (isImport && dto.ImportComponents != null && dto.ImportComponents.Any())
+                {
+                    var compIds = dto.ImportComponents.Select(c => c.ComponentId).Distinct().ToList();
+                    componentDefs = await _context.ImportCostComponents
+                        .Where(c => c.CompanyId == companyId && compIds.Contains(c.Id) && c.IsActive)
+                        .ToDictionaryAsync(c => c.Id);
+
+                    if (componentDefs.Count != compIds.Count)
+                        throw new ArgumentException("One or more import components are invalid or inactive");
+
+                    computedComponents = BuildImportComponentCalculations(
+                        cifValue, dto.ImportComponents, componentDefs, vatCreditEligible);
+                }
+                // ===== END IMPORT SUPPORT =====
+
+                // Parse payment mode from string to enum
+                var paymentMode = ParsePaymentMode(dto.PaymentMode);
+                var billNumber = await _billNumberService.GetNextBillNumberAsync(companyId, fiscalYearId, "purchase");
+
+                // Determine if company uses Nepali date format
+                bool isNepaliFormat = company.DateFormat?.ToString().ToLower() == "nepali";
+
+                // Create purchase bill
+                var purchaseBill = new PurchaseBill
+                {
+                    Id = Guid.NewGuid(),
+                    CompanyId = companyId,
+                    UserId = userId,
+                    BillNumber = billNumber,
+                    PartyBillNumber = dto.PartyBillNumber,
+                    AccountId = dto.AccountId,
+                    VatAccountId = dto.VatAccountId,
+                    PurchaseAccountId = dto.PurchaseAccountId,
+                    RoundOffAccountId = dto.RoundOffAccountId,
+                    UnitId = dto.UnitId,
+                    SettingsId = dto.SettingsId,
+                    FiscalYearId = fiscalYearId,
+                    Type = "Purc",
+                    SubTotal = dto.SubTotal ?? 0,
+                    NonVatPurchase = dto.NonVatPurchase ?? 0,
+                    TaxableAmount = dto.TaxableAmount ?? 0,
+                    TotalCcAmount = dto.TotalCcAmount ?? 0,
+                    DiscountPercentage = dto.DiscountPercentage ?? 0,
+                    DiscountAmount = dto.DiscountAmount ?? 0,
+                    VatPercentage = dto.VatPercentage,
+                    VatAmount = dto.VatAmount ?? 0,
+                    TotalAmount = dto.TotalAmount ?? 0,
+                    IsVatExempt = dto.IsVatExempt,
+                    IsVatAll = dto.IsVatAll,
+                    RoundOffAmount = dto.RoundOffAmount ?? 0,
+                    PaymentMode = dto.PaymentMode,
+                    NepaliDate = dto.NepaliDate,
+                    Date = dto.Date,
+                    TransactionDateNepali = dto.TransactionDateNepali,
+                    TransactionDate = dto.TransactionDate,
+                    PurchaseSalesType = dto.PurchaseSalesType,
+                    OriginalCopies = dto.OriginalCopies,
+
+                    // ===== IMPORT SUPPORT =====
+                    IsImport = isImport,
+                    ImportCountry = dto.ImportCountry,
+                    ImportDeclarationNo = dto.ImportDeclarationNo,
+                    DeclarationDate = dto.DeclarationDate,
+                    PortOfLoading = dto.PortOfLoading,
+                    PortOfDischarge = dto.PortOfDischarge,
+                    VesselOrFlightNo = dto.VesselOrFlightNo,
+                    ShippingBillNo = dto.ShippingBillNo,
+                    ForeignCurrency = dto.ForeignCurrency,
+                    ForeignCifAmount = isImport ? dto.ForeignCifAmount : null,
+                    ExchangeRate = isImport ? exchangeRate : null,
+                    CifValue = isImport ? cifValue : null
+                    // ===== END IMPORT SUPPORT =====
+                };
+
+                // Dictionary to track items and avoid duplicate product updates
+                var productStockUpdates = new Dictionary<Guid, (Item item, List<StockEntry> stockEntries, decimal totalNetQuantity, decimal wsUnit)>();
+
+                // Get the overall discount percentage from the voucher
+                decimal overallDiscountPercentage = dto.DiscountPercentage ?? 0m;
+
+                // Track totals for header transactions
+                decimal totalPurchaseDebit = 0;
+                decimal totalPartyCredit = 0;
+                decimal totalVatDebit = 0;
+
+                // Store item calculations for later use in transactions
+                var itemCalculations = new List<ItemCalculation>();
+
+                // ===== IMPORT SUPPORT: compute total item value for allocation weight =====
+                decimal totalItemValueForAllocation = dto.Items
+                    .Sum(i => i.PuPrice * i.Quantity);
+                // ===== END IMPORT SUPPORT =====
+
+                // Add items
+                foreach (var itemDto in dto.Items)
+                {
+                    // Get the item/product
+                    var item = await _context.Items
+                        .FirstOrDefaultAsync(i => i.Id == itemDto.ItemId);
+
+                    if (item == null)
+                        throw new ArgumentException($"Item with id {itemDto.ItemId} not found");
+
+                    // Calculate values based on MongoDB logic
+                    decimal wsUnit = itemDto.WsUnit ?? 1m;
+                    decimal quantity = itemDto.Quantity;
+                    decimal bonus = itemDto.Bonus ?? 0m;
+                    decimal ccAmountForItem = itemDto.ItemCcAmount;
+                    decimal ccPercentage = itemDto.CcPercentage;
+                    decimal roundOffAmount = dto.RoundOffAmount ?? 0m;
+
+                    // Total quantity including bonus multiplied by WS Unit
+                    decimal totalQuantityWithBonus = quantity + bonus;
+                    decimal netQuantity = totalQuantityWithBonus * wsUnit;
+                    decimal altQuantityWithoutBonus = quantity * wsUnit;
+                    decimal altBonusQuantity = bonus * wsUnit;
+
+                    // Calculate total purchase value before discount and CC (only for purchased quantity, not bonus)
+                    decimal totalPurchaseValueBeforeDiscount = itemDto.PuPrice * quantity;
+
+                    // Calculate discount amount for this item based on overall voucher discount
+                    decimal discountAmountForItem = (totalPurchaseValueBeforeDiscount * overallDiscountPercentage) / 100m;
+
+                    // Calculate net purchase value after discount and including CC charges
+                    decimal netPurchaseValueAfterDiscountAndCC = totalPurchaseValueBeforeDiscount - discountAmountForItem + ccAmountForItem + roundOffAmount;
+
+                    // Calculate the final PuPrice per unit (including bonus items)
+                    decimal finalPuPricePerUnit = netQuantity > 0 ? netPurchaseValueAfterDiscountAndCC / netQuantity : 0m;
+
+                    // Calculate puPrice without bonus (for reference)
+                    decimal puPriceWithOutBonus = (itemDto.PuPrice) * quantity;
+                    decimal puPricePerUnit = quantity > 0 && wsUnit > 0 ? puPriceWithOutBonus / (quantity * wsUnit) : 0m;
+
+                    // Calculate discount amount per item
+                    decimal discountAmountPerItem = (itemDto.PuPrice * quantity * overallDiscountPercentage) / 100m;
+
+                    // Calculate net pu price (before spreading to bonus) - including CC
+                    decimal netPuPrice = netQuantity > 0 ? totalPurchaseValueBeforeDiscount / netQuantity : 0m;
+
+                    // Calculate Item-wise VAT values
+                    decimal itemTaxableAmount = 0m;
+                    decimal itemVatPercentage = dto.VatPercentage;
+                    decimal itemVatAmount = 0m;
+
+                    // Calculate taxable amount (Purchase value after discount)
+                    decimal itemValueAfterDiscount = totalPurchaseValueBeforeDiscount - discountAmountForItem;
+
+                    // Check if VAT applies
+                    bool isItemVatExempt = dto.IsVatExempt;
+
+                    if (!isItemVatExempt && itemVatPercentage > 0 && dto.VatAmount.HasValue && dto.VatAmount.Value > 0)
+                    {
+                        itemTaxableAmount = itemValueAfterDiscount;
+                        itemVatAmount = (itemTaxableAmount * itemVatPercentage) / 100m;
+                    }
+                    else if (dto.VatAmount.HasValue && dto.VatAmount.Value > 0)
+                    {
+                        itemVatAmount = dto.VatAmount.Value;
+                        if (itemVatPercentage > 0)
+                        {
+                            itemTaxableAmount = (itemVatAmount * 100) / itemVatPercentage;
+                        }
+                    }
+
+                    // Calculate MRP for stock
+                    decimal mrpForStock = itemDto.Currency == "INR" ? itemDto.Mrp * 1.6m : itemDto.Mrp;
+                    decimal mrpPerUnit = wsUnit > 0 ? mrpForStock / wsUnit : 0m;
+
+                    var UniqueUuid = Guid.NewGuid().ToString();
+
+                    // ===== IMPORT SUPPORT: compute this item's landed cost =====
+                    decimal allocationWeight = totalItemValueForAllocation > 0
+                        ? (itemDto.PuPrice * quantity) / totalItemValueForAllocation
+                        : (dto.Items.Count > 0 ? 1m / dto.Items.Count : 0m);
+
+                    decimal itemCifShare = cifValue * allocationWeight;
+                    decimal itemCapitalizedComponents = 0m;
+                    decimal itemImportVat = 0m;
+
+                    if (isImport)
+                    {
+                        foreach (var comp in computedComponents)
+                        {
+                            decimal itemShare = comp.Amount * allocationWeight;
+
+                            if (comp.IsCapitalized)
+                                itemCapitalizedComponents += itemShare;
+
+                            if (comp.Def.IsVatApplicable)
+                                itemImportVat += itemShare;
+                        }
+                    }
+
+                    // Landed cost per unit = (item CIF share + capitalizable components) / netQuantity.
+                    // Non-creditable Import VAT is capitalized because it cannot be claimed as input.
+                    decimal itemLandedCostPerUnit = netQuantity > 0
+                        ? (itemCifShare + itemCapitalizedComponents) / netQuantity
+                        : 0m;
+
+                    // Stock PuPrice: for import use landed cost; for local keep existing logic
+                    decimal stockPuPrice = isImport ? itemLandedCostPerUnit : finalPuPricePerUnit;
+                    // ===== END IMPORT SUPPORT =====
+
+                    // Create purchase bill item
+                    var billItem = new PurchaseBillItem
+                    {
+                        Id = Guid.NewGuid(),
+                        PurchaseBillId = purchaseBill.Id,
+                        ItemId = itemDto.ItemId,
+                        UnitId = itemDto.UnitId,
+                        WsUnit = wsUnit,
+                        Quantity = quantity,
+                        Bonus = bonus,
+                        AltQuantity = altQuantityWithoutBonus,
+                        AltBonus = altBonusQuantity,
+                        Price = itemDto.Price ?? 0,
+                        PuPrice = itemDto.PuPrice,
+                        DiscountPercentagePerItem = overallDiscountPercentage,
+                        DiscountAmountPerItem = discountAmountPerItem,
+                        NetPuPrice = netPuPrice,
+                        CcPercentage = ccPercentage,
+                        ItemCcAmount = ccAmountForItem,
+                        Mrp = itemDto.Mrp,
+                        AltMrp = wsUnit > 0 ? itemDto.Mrp / wsUnit : 0m,
+                        MarginPercentage = itemDto.MarginPercentage,
+                        Currency = itemDto.Currency ?? "NPR",
+                        AltPrice = wsUnit > 0 ? itemDto.Price / wsUnit : 0m,
+                        AltPuPrice = wsUnit > 0 ? itemDto.PuPrice / wsUnit : 0m,
+                        BatchNumber = itemDto.BatchNumber ?? "XXX",
+                        ExpiryDate = itemDto.ExpiryDate ?? DateOnly.FromDateTime(DateTime.UtcNow.AddYears(2)),
+                        VatStatus = itemDto.VatStatus,
+                        UniqueUuid = UniqueUuid,
+                        Date = dto.Date,
+                        TransactionDate = dto.TransactionDate,
+                        NepaliDate = dto.NepaliDate,
+                        TransactionDateNepali = dto.TransactionDateNepali,
+
+                        // ===== IMPORT SUPPORT =====
+                        LandedCostPerUnit = isImport ? itemLandedCostPerUnit : null
+                        // ===== END IMPORT SUPPORT =====
+                    };
+
+                    purchaseBill.Items.Add(billItem);
+
+                    // Create stock entry
+                    var stockEntry = new StockEntry
+                    {
+                        Id = Guid.NewGuid(),
+                        ItemId = itemDto.ItemId,
+                        WsUnit = wsUnit,
+                        Quantity = netQuantity,
+                        BillQty = quantity,
+                        ActualQty = netQuantity,
+                        Bonus = bonus * wsUnit,
+                        BatchNumber = itemDto.BatchNumber ?? "XXX",
+                        ExpiryDate = itemDto.ExpiryDate ?? DateOnly.FromDateTime(DateTime.UtcNow.AddYears(2)),
+                        Price = wsUnit > 0 ? (itemDto.Price ?? 0m) / wsUnit : 0m,
+                        PuPrice = stockPuPrice,               // <-- import uses landed cost
+                        NetPuPrice = netPuPrice,
+                        CcPercentage = ccPercentage,
+                        ItemCcAmount = ccAmountForItem,
+                        DiscountPercentagePerItem = overallDiscountPercentage,
+                        DiscountAmountPerItem = discountAmountPerItem,
+                        MainUnitPuPrice = itemDto.PuPrice,
+                        Mrp = mrpPerUnit,
+                        MarginPercentage = itemDto.MarginPercentage,
+                        Currency = itemDto.Currency ?? "NPR",
+                        CompanyId = companyId,
+                        FiscalYearId = fiscalYearId,
+                        UniqueUuid = UniqueUuid,
+                        PurchaseBillId = purchaseBill.Id,
+                        ExpiryStatus = CalculateExpiryStatus(itemDto.ExpiryDate ?? DateOnly.FromDateTime(DateTime.UtcNow.AddYears(2))),
+                        DaysUntilExpiry = CalculateDaysUntilExpiry(itemDto.ExpiryDate ?? DateOnly.FromDateTime(DateTime.UtcNow.AddYears(2))),
+                        StoreId = itemDto.StoreId ?? defaultStore?.Id,
+                        RackId = itemDto.RackId ?? defaultRack?.Id,
+                        Date = dto.Date,
+                        NepaliDate = dto.NepaliDate,
+                        CreatedAt = DateTime.UtcNow,
+                        UpdatedAt = DateTime.UtcNow
+                    };
+
+                    await _context.StockEntries.AddAsync(stockEntry);
+
+                    // Store calculations for later use in transactions
+                    itemCalculations.Add(new ItemCalculation
+                    {
+                        ItemId = itemDto.ItemId,
+                        UnitId = itemDto.UnitId,
+                        WsUnit = wsUnit,
+                        Quantity = quantity,
+                        Bonus = bonus,
+                        Price = itemDto.Price ?? 0,
+                        PuPrice = itemDto.PuPrice,
+                        DiscountPercentagePerItem = overallDiscountPercentage,
+                        DiscountAmountPerItem = discountAmountForItem,
+                        NetPuPrice = netPuPrice,
+                        TaxableAmount = itemTaxableAmount,
+                        VatPercentage = itemVatPercentage,
+                        VatAmount = itemVatAmount,
+                        ItemValueAfterDiscount = itemValueAfterDiscount
+                    });
+
+                    // Update totals
+                    totalPurchaseDebit += itemValueAfterDiscount;
+                    totalPartyCredit += itemValueAfterDiscount + itemVatAmount;
+                    totalVatDebit += itemVatAmount;
+
+                    // Track product stock updates
+                    if (!productStockUpdates.ContainsKey(item.Id))
+                    {
+                        productStockUpdates[item.Id] = (item, new List<StockEntry>(), 0m, wsUnit);
+                    }
+
+                    productStockUpdates[item.Id].stockEntries.Add(stockEntry);
+                    productStockUpdates[item.Id] = (
+                        productStockUpdates[item.Id].item,
+                        productStockUpdates[item.Id].stockEntries,
+                        productStockUpdates[item.Id].totalNetQuantity + netQuantity,
+                        wsUnit
+                    );
+                }
+
+                // Update product WSUnit
+                foreach (var update in productStockUpdates.Values)
+                {
+                    var item = update.item;
+                    var newWsUnit = update.wsUnit;
+                    item.WsUnit = newWsUnit;
+                    _context.Items.Update(item);
+                }
+
+                // ===== IMPORT SUPPORT: persist import components on the bill =====
+                if (isImport && dto.ImportComponents != null && dto.ImportComponents.Any())
+                {
+                    foreach (var ic in dto.ImportComponents)
+                    {
+                        if (!componentDefs.TryGetValue(ic.ComponentId, out var def)) continue;
+
+                        decimal compAmount = ic.Amount;
+                        if (compAmount == 0 && ic.Percentage.HasValue && !def.IncludeInCifValue)
+                            compAmount = cifValue * ic.Percentage.Value / 100m;
+
+                        purchaseBill.ImportComponents.Add(new PurchaseBillImportComponent
+                        {
+                            Id = Guid.NewGuid(),
+                            PurchaseBillId = purchaseBill.Id,
+                            ComponentId = def.Id,
+                            Amount = compAmount,
+                            Percentage = ic.Percentage,
+                            BasisAmount = def.IncludeInCifValue ? cifValue : null,
+                            Remarks = ic.Remarks
+                        });
+                    }
+                }
+                // ===== END IMPORT SUPPORT =====
+
+                await _context.PurchaseBills.AddAsync(purchaseBill);
+
+                // ========== CREATE HEADER TRANSACTIONS WITH ITEM DETAILS ==========
+
+                // 1. PURCHASE ACCOUNT TRANSACTION (Header)
+                // For imports, debit the CIF value (duties/VAT go to their own accounts).
+                // For local purchases, keep the original totalPurchaseDebit.
+                decimal purchaseDebitForTransaction = isImport ? cifValue : totalPurchaseDebit;
+
+                if (purchaseAccountId.HasValue && purchaseDebitForTransaction > 0)
+                {
+                    var purchaseTransaction = new Transaction
+                    {
+                        Id = Guid.NewGuid(),
+                        CompanyId = companyId,
+                        AccountId = purchaseAccountId.Value,
+                        PurchaseBillId = purchaseBill.Id,
+                        BillNumber = purchaseBill.BillNumber,
+                        PartyBillNumber = dto.PartyBillNumber,
+                        IsType = TransactionIsType.Purc,
+                        Type = TransactionType.Purc,
+                        PurchaseSalesType = "Purchase",
+                        TotalDebit = purchaseDebitForTransaction,
+                        TotalCredit = 0,
+                        TaxableAmount = dto.TaxableAmount,
+                        NonTaxableAmount = dto.NonVatPurchase ?? 0,
+                        VatPercentage = dto.VatPercentage,
+                        VatAmount = dto.VatAmount,
+                        PaymentMode = paymentMode,
+                        Date = dto.TransactionDate,
+                        TransactionDate = dto.Date,
+                        NepaliDate = dto.NepaliDate,
+                        TransactionDateNepali = dto.TransactionDateNepali,
+                        FiscalYearId = fiscalYearId,
+                        CreatedAt = DateTime.UtcNow,
+                        Status = TransactionStatus.Active,
+                        IsActive = true
+                    };
+
+                    await _context.Transactions.AddAsync(purchaseTransaction);
+                }
+
+                // ===== IMPORT SUPPORT: one transaction per capitalizable component =====
+                if (isImport && purchaseBill.ImportComponents.Any())
+                {
+                    foreach (var comp in purchaseBill.ImportComponents)
+                    {
+                        var def = componentDefs[comp.ComponentId];
+                        if (!def.IsCapitalizable) continue;   // Import VAT handled separately below
+
+                        var accountId = def.DefaultAccountId
+                                        ?? await GetDefaultAccountIdAsync(def.Name, companyId);
+                        if (!accountId.HasValue)
+                            throw new ArgumentException(
+                                $"No default account configured for import component '{def.Name}'");
+
+                        var compTransaction = new Transaction
+                        {
+                            Id = Guid.NewGuid(),
+                            CompanyId = companyId,
+                            AccountId = accountId.Value,
+                            PurchaseBillId = purchaseBill.Id,
+                            BillNumber = purchaseBill.BillNumber,
+                            PartyBillNumber = dto.PartyBillNumber,
+                            IsType = TransactionIsType.Purc,
+                            Type = TransactionType.Purc,
+                            PurchaseSalesType = "Import Purchase",
+                            TotalDebit = comp.Amount,
+                            TotalCredit = 0,
+                            PaymentMode = paymentMode,
+                            Date = dto.TransactionDate,
+                            TransactionDate = dto.Date,
+                            NepaliDate = dto.NepaliDate,
+                            TransactionDateNepali = dto.TransactionDateNepali,
+                            FiscalYearId = fiscalYearId,
+                            CreatedAt = DateTime.UtcNow,
+                            Status = TransactionStatus.Active,
+                            IsActive = true
+                        };
+
+                        await _context.Transactions.AddAsync(compTransaction);
+                    }
+                }
+                // ===== END IMPORT SUPPORT =====
+
+                // 2. PARTY/CREDITOR TRANSACTION (Header)
+                // For imports, party credit = CIF + all components (duties/VAT paid via party).
+                // For local purchases, keep original totalAmount logic.
+                decimal partyCreditAmount = isImport
+                    ? cifValue + purchaseBill.ImportComponents.Sum(c => c.Amount)
+                    : (dto.TotalAmount ?? 0);
+
+                if (dto.AccountId.HasValue && partyCreditAmount > 0)
+                {
+                    var partyTransaction = new Transaction
+                    {
+                        Id = Guid.NewGuid(),
+                        CompanyId = companyId,
+                        AccountId = dto.AccountId.Value,
+                        PurchaseBillId = purchaseBill.Id,
+                        BillNumber = purchaseBill.BillNumber,
+                        PartyBillNumber = dto.PartyBillNumber,
+                        IsType = TransactionIsType.Purc,
+                        Type = TransactionType.Purc,
+                        PurchaseSalesType = isImport ? "Import Purchase" : "Purchase",
+                        TotalDebit = 0,
+                        TotalCredit = partyCreditAmount,
+                        TaxableAmount = dto.TaxableAmount,
+                        NonTaxableAmount = dto.NonVatPurchase ?? 0,
+                        VatPercentage = dto.VatPercentage,
+                        VatAmount = dto.VatAmount,
+                        PaymentMode = paymentMode,
+                        Date = dto.TransactionDate,
+                        TransactionDate = dto.Date,
+                        NepaliDate = dto.NepaliDate,
+                        TransactionDateNepali = dto.TransactionDateNepali,
+                        FiscalYearId = fiscalYearId,
+                        CreatedAt = DateTime.UtcNow,
+                        Status = TransactionStatus.Active,
+                        IsActive = true
+                    };
+
+                    await _context.Transactions.AddAsync(partyTransaction);
+
+                    // Add Transaction Items for Party Transaction
+                    if (dto.PaymentMode?.ToLower() != "cash")
+                    {
+                        foreach (var calc in itemCalculations)
+                        {
+                            var transactionItem = new TransactionItem
+                            {
+                                Id = Guid.NewGuid(),
+                                TransactionId = partyTransaction.Id,
+                                ItemId = calc.ItemId,
+                                UnitId = calc.UnitId,
+                                WSUnit = (int?)calc.WsUnit,
+                                Quantity = calc.Quantity,
+                                Bonus = calc.Bonus,
+                                Price = calc.Price,
+                                PuPrice = calc.PuPrice,
+                                DiscountPercentagePerItem = calc.DiscountPercentagePerItem,
+                                DiscountAmountPerItem = calc.DiscountAmountPerItem,
+                                NetPuPrice = calc.NetPuPrice,
+                                TaxableAmount = calc.TaxableAmount,
+                                VatPercentage = calc.VatPercentage,
+                                VatAmount = calc.VatAmount,
+                                Debit = 0,
+                                Credit = calc.ItemValueAfterDiscount + calc.VatAmount,
+                                CreatedAt = DateTime.UtcNow
+                            };
+                            await _context.TransactionItems.AddAsync(transactionItem);
+                        }
+                    }
+                }
+
+                // 3. VAT TRANSACTION (Header)
+                // For imports, Import VAT comes from the non-capitalizable VAT component;
+                // for local purchases, use the original totalVatDebit.
+                decimal vatDebitForTransaction = isImport
+                    ? purchaseBill.ImportComponents
+                        .Where(c => !componentDefs[c.ComponentId].IsCapitalizable
+                                    && componentDefs[c.ComponentId].IsVatApplicable)
+                        .Sum(c => c.Amount)
+                    : totalVatDebit;
+
+                if (vatDebitForTransaction > 0 && vatAccountId.HasValue && !dto.IsVatExempt)
+                {
+                    var vatTransaction = new Transaction
+                    {
+                        Id = Guid.NewGuid(),
+                        CompanyId = companyId,
+                        AccountId = vatAccountId.Value,
+                        PurchaseBillId = purchaseBill.Id,
+                        BillNumber = purchaseBill.BillNumber,
+                        PartyBillNumber = dto.PartyBillNumber,
+                        IsType = TransactionIsType.VAT,
+                        Type = TransactionType.Purc,
+                        PurchaseSalesType = isImport ? "Import Purchase" : "Purchase",
+                        TotalDebit = vatDebitForTransaction,
+                        TotalCredit = 0,
+                        TaxableAmount = dto.TaxableAmount,
+                        NonTaxableAmount = dto.NonVatPurchase ?? 0,
+                        VatPercentage = dto.VatPercentage,
+                        VatAmount = dto.VatAmount ?? 0,
+                        PaymentMode = paymentMode,
+                        Date = dto.TransactionDate,
+                        TransactionDate = dto.Date,
+                        NepaliDate = dto.NepaliDate,
+                        TransactionDateNepali = dto.TransactionDateNepali,
+                        FiscalYearId = fiscalYearId,
+                        CreatedAt = DateTime.UtcNow,
+                        Status = TransactionStatus.Active,
+                        IsActive = true
+                    };
+
+                    await _context.Transactions.AddAsync(vatTransaction);
+                }
+
+                // 4. ROUND-OFF TRANSACTION (Header)
+                if (dto.RoundOffAmount != 0 && roundOffAccountId.HasValue)
+                {
+                    var roundOffTransaction = new Transaction
+                    {
+                        Id = Guid.NewGuid(),
+                        CompanyId = companyId,
+                        AccountId = roundOffAccountId.Value,
+                        PurchaseBillId = purchaseBill.Id,
+                        BillNumber = purchaseBill.BillNumber,
+                        PartyBillNumber = dto.PartyBillNumber,
+                        IsType = TransactionIsType.RoundOff,
+                        Type = TransactionType.Purc,
+                        PurchaseSalesType = isImport ? "Import Purchase" : "Purchase",
+                        TotalDebit = dto.RoundOffAmount > 0 ? dto.RoundOffAmount.Value : 0,
+                        TotalCredit = dto.RoundOffAmount < 0 ? Math.Abs(dto.RoundOffAmount.Value) : 0,
+                        RoundOffAmount = dto.RoundOffAmount,
+                        PaymentMode = paymentMode,
+                        Date = dto.TransactionDate,
+                        TransactionDate = dto.Date,
+                        NepaliDate = dto.NepaliDate,
+                        TransactionDateNepali = dto.TransactionDateNepali,
+                        FiscalYearId = fiscalYearId,
+                        CreatedAt = DateTime.UtcNow,
+                        Status = TransactionStatus.Active,
+                        IsActive = true
+                    };
+
+                    await _context.Transactions.AddAsync(roundOffTransaction);
+                }
+
+                // 5. CASH TRANSACTION (Header)
+                if (paymentMode == PaymentMode.Cash && cashAccountId.HasValue && partyCreditAmount > 0)
+                {
+                    var cashTransaction = new Transaction
+                    {
+                        Id = Guid.NewGuid(),
+                        CompanyId = companyId,
+                        AccountId = cashAccountId.Value,
+                        PurchaseBillId = purchaseBill.Id,
+                        BillNumber = purchaseBill.BillNumber,
+                        PartyBillNumber = dto.PartyBillNumber,
+                        IsType = TransactionIsType.Purc,
+                        Type = TransactionType.Purc,
+                        PurchaseSalesType = isImport ? "Import Purchase" : "Purchase",
+                        TotalDebit = 0,
+                        TotalCredit = partyCreditAmount,
+                        PaymentMode = PaymentMode.Cash,
+                        Date = dto.TransactionDate,
+                        TransactionDate = dto.Date,
+                        NepaliDate = dto.NepaliDate,
+                        TransactionDateNepali = dto.TransactionDateNepali,
+                        FiscalYearId = fiscalYearId,
+                        CreatedAt = DateTime.UtcNow,
+                        Status = TransactionStatus.Active,
+                        IsActive = true
+                    };
+
+                    await _context.Transactions.AddAsync(cashTransaction);
+
+                    foreach (var calc in itemCalculations)
+                    {
+                        var transactionItem = new TransactionItem
+                        {
+                            Id = Guid.NewGuid(),
+                            TransactionId = cashTransaction.Id,
+                            ItemId = calc.ItemId,
+                            UnitId = calc.UnitId,
+                            WSUnit = (int?)calc.WsUnit,
+                            Quantity = calc.Quantity,
+                            Bonus = calc.Bonus,
+                            Price = calc.Price,
+                            PuPrice = calc.PuPrice,
+                            DiscountPercentagePerItem = calc.DiscountPercentagePerItem,
+                            DiscountAmountPerItem = calc.DiscountAmountPerItem,
+                            NetPuPrice = calc.NetPuPrice,
+                            TaxableAmount = calc.TaxableAmount,
+                            VatPercentage = calc.VatPercentage,
+                            VatAmount = calc.VatAmount,
+                            Debit = 0,
+                            Credit = calc.ItemValueAfterDiscount + calc.VatAmount,
+                            CreatedAt = DateTime.UtcNow
+                        };
+                        await _context.TransactionItems.AddAsync(transactionItem);
+                    }
+                }
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                // STEP: Add to Cash Counter if payment mode is cash
+                if (dto.PaymentMode?.ToLower() == "cash" && partyCreditAmount > 0)
+                {
+                    try
+                    {
+                        await _cashCounterService.UpdateSessionFromPurchaseBillAsync(purchaseBill.Id);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, $"Error adding purchase bill {purchaseBill.BillNumber} to cash counter");
+                    }
+                }
+
+                return purchaseBill;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                _logger.LogError(ex, "Error creating purchase bill");
+                throw;
+            }
+        }
+
         private class ItemCalculation
         {
             public Guid ItemId { get; set; }
@@ -746,6 +1450,13 @@ namespace SkyForge.Services.Retailer.PurchaseServices
             public decimal VatPercentage { get; set; }
             public decimal VatAmount { get; set; }
             public decimal ItemValueAfterDiscount { get; set; }
+        }
+
+        private class LandedCostAllocationResult
+        {
+            public decimal TotalCapitalized { get; set; }
+            public decimal TotalImportVat { get; set; }
+            public List<ItemLandedCostDto> Items { get; set; } = new();
         }
 
         private int CalculateDaysUntilExpiry(DateOnly expiryDate)
@@ -816,6 +1527,117 @@ namespace SkyForge.Services.Retailer.PurchaseServices
             // Finally, get the first active rack
             return await _context.Racks
                 .FirstOrDefaultAsync(r => r.StoreId == storeId && r.IsActive);
+        }
+
+        /// <summary>
+        /// Import-only calculation. Components are applied in configuration order:
+        /// Customs Duty on CIF, Excise Duty on CIF + customs duty, and Import VAT on
+        /// CIF + duty + excise + every component flagged as part of the VAT base.
+        /// </summary>
+        private List<ImportComponentCalculation> BuildImportComponentCalculations(
+            decimal cifValue,
+            IEnumerable<ImportComponentInputDto> inputs,
+            IReadOnlyDictionary<Guid, ImportCostComponent> defs,
+            bool vatCreditEligible)
+        {
+            var ordered = inputs
+                .Where(i => defs.ContainsKey(i.ComponentId))
+                .Select(i => new { Input = i, Def = defs[i.ComponentId] })
+                .OrderBy(x => x.Def.SortOrder)
+                .ThenBy(x => x.Def.Name)
+                .ToList();
+
+            decimal customsDutyTotal = 0m;
+            decimal vatBase = cifValue;
+            var result = new List<ImportComponentCalculation>();
+
+            foreach (var item in ordered)
+            {
+                var def = item.Def;
+                var input = item.Input;
+
+                // Already part of CIF - do not add or post it a second time.
+                if (def.IncludeInCifValue)
+                {
+                    result.Add(new ImportComponentCalculation
+                    {
+                        Def = def,
+                        Input = input,
+                        Amount = 0m,
+                        BasisAmount = cifValue,
+                        IsCapitalized = false,
+                        IsVatCredited = false,
+                        IncludedInCif = true
+                    });
+                    continue;
+                }
+
+                var basis = NormalizeImportBasis(def.CalculationBasis) switch
+                {
+                    "CifPlusCustoms" => cifValue + customsDutyTotal,
+                    "VatBase" => vatBase,
+                    _ => cifValue
+                };
+
+                decimal amount = input.Amount;
+                if (amount == 0m && input.Percentage.HasValue && input.Percentage.Value > 0m)
+                    amount = basis * input.Percentage.Value / 100m;
+
+                bool vatCredited = def.IsVatApplicable && vatCreditEligible;
+                bool capitalized = def.IsCapitalizable || (def.IsVatApplicable && !vatCreditEligible);
+
+                result.Add(new ImportComponentCalculation
+                {
+                    Def = def,
+                    Input = input,
+                    Amount = amount,
+                    BasisAmount = basis,
+                    IsCapitalized = capitalized,
+                    IsVatCredited = vatCredited,
+                    IncludedInCif = false
+                });
+
+                // Duty/Excise and other customs charges form the VAT assessable value.
+                // Import VAT itself never does.
+                if (def.IncludeInVatBase && !def.IsVatApplicable)
+                    vatBase += amount;
+
+                if (IsCustomsDutyComponent(def))
+                    customsDutyTotal += amount;
+            }
+
+            return result;
+        }
+
+        private static bool IsCustomsDutyComponent(ImportCostComponent def)
+        {
+            return def.ComponentType == "Duty"
+                   && (string.Equals(def.Code, "CD", StringComparison.OrdinalIgnoreCase)
+                       || def.Name.Contains("Customs Duty", StringComparison.OrdinalIgnoreCase));
+        }
+
+        private static string NormalizeImportBasis(string? basis)
+        {
+            if (string.IsNullOrWhiteSpace(basis)) return "Cif";
+
+            return basis.Trim() switch
+            {
+                "CifPlusCustoms" => "CifPlusCustoms",
+                "VatBase" => "VatBase",
+                "Fixed" => "Fixed",
+                _ => "Cif"
+            };
+        }
+
+        private sealed class ImportComponentCalculation
+        {
+            public ImportCostComponent Def { get; set; } = null!;
+            public ImportComponentInputDto Input { get; set; } = null!;
+            public decimal Amount { get; set; }
+            public decimal BasisAmount { get; set; }
+            public bool IsCapitalized { get; set; }
+            public bool IsVatCredited { get; set; }
+            public bool IncludedInCif { get; set; }
         }
 
         private async Task<Guid?> GetDefaultAccountIdAsync(string accountName, Guid companyId)
@@ -1640,6 +2462,37 @@ namespace SkyForge.Services.Retailer.PurchaseServices
                    .FirstOrDefaultAsync();
             return MapToResponseDTO(purchaseBill, company ?? "English");
         }
+
+               public async Task<IEnumerable<PurchaseBillResponseDTO>> GetImportPurchaseBillsAsync(Guid companyId, DateTime? fromDate = null, DateTime? toDate = null)
+        {
+            var query = _context.PurchaseBills
+                .Include(pb => pb.Company)
+                .Include(pb => pb.Account)
+                .Include(pb => pb.FiscalYear)
+                .Where(pb => pb.CompanyId == companyId);
+
+            if (fromDate.HasValue)
+                query = query.Where(pb => pb.Date >= fromDate.Value);
+
+            if (toDate.HasValue)
+                query = query.Where(pb => pb.Date <= toDate.Value);
+
+            var purchaseBills = await query
+                .OrderByDescending(pb => pb.Date)
+                .ThenByDescending(pb => pb.BillNumber)
+                .ToListAsync();
+
+            var company = await _context.Companies
+       .Where(c => c.Id == companyId)
+       .Select(c => c.DateFormat.ToString())
+       .FirstOrDefaultAsync();
+
+            string companyDateFormat = company ?? "English";
+
+            return purchaseBills.Select(bill => MapToResponseDTO(bill, companyDateFormat)).ToList();
+        }
+       
+
         public async Task<IEnumerable<PurchaseBillResponseDTO>> GetPurchaseBillsAsync(Guid companyId, DateTime? fromDate = null, DateTime? toDate = null)
         {
             var query = _context.PurchaseBills
@@ -1668,6 +2521,7 @@ namespace SkyForge.Services.Retailer.PurchaseServices
 
             return purchaseBills.Select(bill => MapToResponseDTO(bill, companyDateFormat)).ToList();
         }
+       
         public async Task<PurchaseBill> UpdatePurchaseBillAsync(Guid id, UpdatePurchaseBillDTO dto, Guid companyId, Guid fiscalYearId, Guid userId)
         {
             using var transaction = await _context.Database.BeginTransactionAsync();
@@ -3268,6 +4122,175 @@ namespace SkyForge.Services.Retailer.PurchaseServices
             }
         }
 
+
+        public async Task<List<ImportCostComponentDto>> GetImportComponentsAsync(Guid companyId)
+        {
+            return await _context.ImportCostComponents
+                .Where(c => c.CompanyId == companyId && c.IsActive)
+                .OrderBy(c => c.SortOrder).ThenBy(c => c.Name)
+                .Select(c => new ImportCostComponentDto
+                {
+                    Id = c.Id,
+                    Name = c.Name,
+                    Code = c.Code,
+                    ComponentType = c.ComponentType,
+                    IsVatApplicable = c.IsVatApplicable,
+                    IsCapitalizable = c.IsCapitalizable,
+                    IncludeInCifValue = c.IncludeInCifValue,
+                    IsSystem = c.IsSystem,
+                    DefaultAccountId = c.DefaultAccountId,
+                    DefaultAccountName = c.DefaultAccount != null ? c.DefaultAccount.Name : null
+                })
+                .ToListAsync();
+        }
+
+        public async Task<ImportComponentSaveResultDto> SaveImportComponentsAsync(
+            Guid companyId, Guid purchaseBillId, Guid userId,
+            List<ImportComponentInputDto> components)
+        {
+            var bill = await _context.PurchaseBills
+                .Include(p => p.ImportComponents)
+                .FirstOrDefaultAsync(p => p.Id == purchaseBillId && p.CompanyId == companyId);
+            if (bill == null) throw new ArgumentException("Purchase bill not found");
+
+            // Validate component ids belong to this company
+            var ids = components.Select(c => c.ComponentId).Distinct().ToList();
+            var valid = await _context.ImportCostComponents
+                .Where(c => c.CompanyId == companyId && ids.Contains(c.Id) && c.IsActive)
+                .ToDictionaryAsync(c => c.Id);
+            if (valid.Count != ids.Count)
+                throw new ArgumentException("One or more components are invalid or inactive");
+
+            // Remove existing, replace (simplest correct semantics for edit)
+            _context.PurchaseBillImportComponents.RemoveRange(bill.ImportComponents);
+
+            decimal cif = bill.CifValue ?? 0m;
+
+            foreach (var input in components)
+            {
+                var comp = valid[input.ComponentId];
+                decimal amount = input.Amount;
+
+                // If percentage provided and amount not, compute off CIF
+                if (input.Amount == 0 && input.Percentage.HasValue && comp.IncludeInCifValue == false)
+                    amount = cif * input.Percentage.Value / 100m;
+
+                _context.PurchaseBillImportComponents.Add(new PurchaseBillImportComponent
+                {
+                    Id = Guid.NewGuid(),
+                    PurchaseBillId = purchaseBillId,
+                    ComponentId = comp.Id,
+                    Amount = amount,
+                    Percentage = input.Percentage,
+                    BasisAmount = comp.IncludeInCifValue ? cif : null,
+                    Remarks = input.Remarks
+                });
+            }
+
+            await _context.SaveChangesAsync();
+
+            // Recompute landed cost + allocate to items
+            var allocation = await RecalculateLandedCostAsync(purchaseBillId, companyId);
+
+            return new ImportComponentSaveResultDto
+            {
+                PurchaseBillId = purchaseBillId,
+                ComponentsSaved = components.Count,
+                TotalCapitalizedCost = allocation.TotalCapitalized,
+                TotalImportVat = allocation.TotalImportVat,
+                Items = allocation.Items
+            };
+        }
+
+
+        private async Task<LandedCostAllocationResult> RecalculateLandedCostAsync(
+        Guid purchaseBillId, Guid companyId)
+        {
+            var bill = await _context.PurchaseBills
+                .Include(p => p.Items)
+                .Include(p => p.ImportComponents).ThenInclude(c => c.Component)
+                .FirstOrDefaultAsync(p => p.Id == purchaseBillId && p.CompanyId == companyId);
+
+            if (bill == null)
+                throw new ArgumentException("Purchase bill not found");
+
+            decimal cif = bill.CifValue ?? 0m;
+
+            var capitalized = bill.ImportComponents
+                .Where(c => c.Component.IsCapitalizable)
+                .Sum(c => c.Amount);
+
+            var importVat = bill.ImportComponents
+                .Where(c => !c.Component.IsCapitalizable && c.Component.IsVatApplicable)
+                .Sum(c => c.Amount);
+
+            decimal totalItemValue = bill.Items
+                .Sum(i => i.PuPrice * i.Quantity);
+
+            var result = new LandedCostAllocationResult
+            {
+                TotalCapitalized = capitalized,
+                TotalImportVat = importVat
+            };
+
+            // Clear previous item allocations
+            var itemIds = bill.Items.Select(i => i.Id).ToList();
+            var existingAlloc = await _context.PurchaseBillItemImportComponents
+                .Where(x => itemIds.Contains(x.PurchaseBillItemId))
+                .ToListAsync();
+            _context.PurchaseBillItemImportComponents.RemoveRange(existingAlloc);
+
+            foreach (var item in bill.Items)
+            {
+                decimal weight = totalItemValue > 0
+                    ? (item.PuPrice * item.Quantity) / totalItemValue
+                    : (bill.Items.Count > 0 ? 1m / bill.Items.Count : 0m);
+
+                decimal itemCifShare = cif * weight;
+                decimal allocatedCapitalized = capitalized * weight;
+                decimal allocatedVat = importVat * weight;
+
+                decimal ws = item.WsUnit ?? 1m;
+                decimal netQty = (item.Quantity + (item.Bonus ?? 0m)) * ws;
+                decimal landedPerUnit = netQty > 0
+                    ? (itemCifShare + allocatedCapitalized) / netQty
+                    : 0m;
+
+                foreach (var comp in bill.ImportComponents)
+                {
+                    _context.PurchaseBillItemImportComponents.Add(
+                        new PurchaseBillItemImportComponent
+                        {
+                            Id = Guid.NewGuid(),
+                            PurchaseBillItemId = item.Id,
+                            ComponentId = comp.ComponentId,
+                            AllocatedAmount = comp.Amount * weight
+                        });
+                }
+
+                item.LandedCostPerUnit = landedPerUnit;
+
+                var stockEntries = await _context.StockEntries
+                    .Where(s => s.PurchaseBillId == purchaseBillId
+                                && s.ItemId == item.ItemId
+                                && s.UniqueUuid == item.UniqueUuid)
+                    .ToListAsync();
+                foreach (var se in stockEntries)
+                    se.PuPrice = landedPerUnit;
+
+                result.Items.Add(new ItemLandedCostDto
+                {
+                    PurchaseBillItemId = item.Id,
+                    ItemCifShare = itemCifShare,
+                    AllocatedCapitalized = allocatedCapitalized,
+                    AllocatedImportVat = allocatedVat,
+                    LandedCostPerUnit = landedPerUnit
+                });
+            }
+
+            await _context.SaveChangesAsync();
+            return result;
+        }
 
     }
 }

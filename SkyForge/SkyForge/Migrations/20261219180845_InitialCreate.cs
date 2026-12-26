@@ -56,6 +56,62 @@ namespace SkyForge.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "hms_diagnosis_codes",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    System = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    Code = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    Display = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
+                    IsActive = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_hms_diagnosis_codes", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "hms_medications",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    RxNormCui = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
+                    Name = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: false),
+                    GenericName = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    AtcCode = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
+                    Form = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
+                    Strength = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    Route = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: true),
+                    IsControlled = table.Column<bool>(type: "boolean", nullable: false),
+                    IsAvailableLocally = table.Column<bool>(type: "boolean", nullable: false),
+                    IsPregnancyRisk = table.Column<bool>(type: "boolean", nullable: false),
+                    IsPediatricSafe = table.Column<bool>(type: "boolean", nullable: false),
+                    IsActive = table.Column<bool>(type: "boolean", nullable: false),
+                    AllergyClass = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_hms_medications", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "hms_prescription_sequences",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    CompanyId = table.Column<Guid>(type: "uuid", nullable: false),
+                    LastNumber = table.Column<int>(type: "integer", nullable: false),
+                    Year = table.Column<int>(type: "integer", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_hms_prescription_sequences", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Roles",
                 columns: table => new
                 {
@@ -172,6 +228,44 @@ namespace SkyForge.Migrations
                         principalTable: "Accounts",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "import_cost_components",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    code = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
+                    component_type = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    is_vat_applicable = table.Column<bool>(type: "boolean", nullable: false),
+                    is_capitalizable = table.Column<bool>(type: "boolean", nullable: false),
+                    include_in_cif_value = table.Column<bool>(type: "boolean", nullable: false),
+                    calculation_basis = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
+                    include_in_vat_base = table.Column<bool>(type: "boolean", nullable: false),
+                    is_system = table.Column<bool>(type: "boolean", nullable: false),
+                    is_active = table.Column<bool>(type: "boolean", nullable: false),
+                    sort_order = table.Column<int>(type: "integer", nullable: false),
+                    default_account_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    payable_account_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    created_at = table.Column<DateTime>(type: "timestamp without time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_import_cost_components", x => x.id);
+                    table.ForeignKey(
+                        name: "FK_import_cost_components_Accounts_default_account_id",
+                        column: x => x.default_account_id,
+                        principalTable: "Accounts",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.SetNull);
+                    table.ForeignKey(
+                        name: "FK_import_cost_components_Accounts_payable_account_id",
+                        column: x => x.payable_account_id,
+                        principalTable: "Accounts",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.SetNull);
                 });
 
             migrationBuilder.CreateTable(
@@ -1645,7 +1739,8 @@ namespace SkyForge.Migrations
                     IsOngoing = table.Column<bool>(type: "boolean", nullable: false),
                     Notes = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
                     PrescribedByUserId = table.Column<Guid>(type: "uuid", nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false)
+                    CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                    IsActive = table.Column<bool>(type: "boolean", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -2725,6 +2820,19 @@ namespace SkyForge.Migrations
                     TransactionDateNepali = table.Column<string>(type: "text", nullable: true),
                     date = table.Column<DateTime>(type: "timestamp without time zone", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP"),
                     transaction_date = table.Column<DateTime>(type: "timestamp without time zone", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP"),
+                    is_import = table.Column<bool>(type: "boolean", nullable: false),
+                    import_country = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    import_declaration_no = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    declaration_date = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
+                    port_of_loading = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    port_of_discharge = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    vessel_or_flight_no = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    shipping_bill_no = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    foreign_currency = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: true),
+                    foreign_cif_amount = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: true),
+                    exchange_rate = table.Column<decimal>(type: "numeric(18,4)", precision: 18, scale: 4, nullable: true),
+                    cif_value = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: true),
+                    claim_import_vat = table.Column<bool>(type: "boolean", nullable: false),
                     ItemId = table.Column<Guid>(type: "uuid", nullable: true)
                 },
                 constraints: table =>
@@ -3089,6 +3197,87 @@ namespace SkyForge.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "hms_encounter_diagnoses",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    EncounterId = table.Column<int>(type: "integer", nullable: false),
+                    DiagnosisCodeId = table.Column<int>(type: "integer", nullable: true),
+                    Code = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
+                    System = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
+                    Description = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
+                    Type = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    Certainty = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    OnsetDate = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
+                    Notes = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_hms_encounter_diagnoses", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_hms_encounter_diagnoses_hms_diagnosis_codes_DiagnosisCodeId",
+                        column: x => x.DiagnosisCodeId,
+                        principalTable: "hms_diagnosis_codes",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.SetNull);
+                    table.ForeignKey(
+                        name: "FK_hms_encounter_diagnoses_hms_encounters_EncounterId",
+                        column: x => x.EncounterId,
+                        principalTable: "hms_encounters",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "hms_prescriptions",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    CompanyId = table.Column<Guid>(type: "uuid", nullable: false),
+                    EncounterId = table.Column<int>(type: "integer", nullable: false),
+                    PatientId = table.Column<int>(type: "integer", nullable: false),
+                    DoctorId = table.Column<int>(type: "integer", nullable: false),
+                    PrescriptionNumber = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
+                    PrescribedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                    Status = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    DiagnosisSummary = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
+                    Advice = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
+                    FollowUpInstructions = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
+                    FinalizedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
+                    FinalizedByUserId = table.Column<Guid>(type: "uuid", nullable: true),
+                    DigitalSignatureHash = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true),
+                    IsPrinted = table.Column<bool>(type: "boolean", nullable: false),
+                    PrintedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_hms_prescriptions", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_hms_prescriptions_hms_doctors_DoctorId",
+                        column: x => x.DoctorId,
+                        principalTable: "hms_doctors",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_hms_prescriptions_hms_encounters_EncounterId",
+                        column: x => x.EncounterId,
+                        principalTable: "hms_encounters",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_hms_prescriptions_patients_PatientId",
+                        column: x => x.PatientId,
+                        principalTable: "patients",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "hms_vital_signs",
                 columns: table => new
                 {
@@ -3115,6 +3304,37 @@ namespace SkyForge.Migrations
                         column: x => x.EncounterId,
                         principalTable: "hms_encounters",
                         principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "purchase_bill_import_components",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    purchase_bill_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    component_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    amount = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
+                    percentage = table.Column<decimal>(type: "numeric(5,2)", precision: 5, scale: 2, nullable: true),
+                    basis_amount = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: true),
+                    is_capitalized = table.Column<bool>(type: "boolean", nullable: false),
+                    is_vat_credited = table.Column<bool>(type: "boolean", nullable: false),
+                    remarks = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_purchase_bill_import_components", x => x.id);
+                    table.ForeignKey(
+                        name: "FK_purchase_bill_import_components_import_cost_components_comp~",
+                        column: x => x.component_id,
+                        principalTable: "import_cost_components",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_purchase_bill_import_components_purchase_bills_purchase_bil~",
+                        column: x => x.purchase_bill_id,
+                        principalTable: "purchase_bills",
+                        principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -3151,7 +3371,14 @@ namespace SkyForge.Migrations
                     NepaliDate = table.Column<string>(type: "text", nullable: true),
                     TransactionDateNepali = table.Column<string>(type: "text", nullable: true),
                     date = table.Column<DateTime>(type: "timestamp without time zone", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP"),
-                    transaction_date = table.Column<DateTime>(type: "timestamp without time zone", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP")
+                    transaction_date = table.Column<DateTime>(type: "timestamp without time zone", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP"),
+                    landed_cost_per_unit = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: true),
+                    cif_value_per_item = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: true),
+                    customs_duty_per_item = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: true),
+                    excise_duty_per_item = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: true),
+                    import_vat_per_item = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: true),
+                    weight_kg_per_item = table.Column<decimal>(type: "numeric(10,3)", precision: 10, scale: 3, nullable: true),
+                    hs_code_per_item = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true)
                 },
                 constraints: table =>
                 {
@@ -3430,6 +3657,78 @@ namespace SkyForge.Migrations
                         name: "FK_sales_quotation_items_sales_quotations_sales_quotation_id",
                         column: x => x.sales_quotation_id,
                         principalTable: "sales_quotations",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "hms_prescription_items",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    PrescriptionId = table.Column<int>(type: "integer", nullable: false),
+                    MedicationId = table.Column<int>(type: "integer", nullable: false),
+                    DrugName = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: false),
+                    GenericName = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    Strength = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
+                    Form = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
+                    Dose = table.Column<decimal>(type: "numeric", nullable: false),
+                    DoseUnit = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    Route = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
+                    Frequency = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    FrequencyPerDay = table.Column<int>(type: "integer", nullable: true),
+                    Timing = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    DurationDays = table.Column<int>(type: "integer", nullable: false),
+                    QuantityToDispense = table.Column<decimal>(type: "numeric", nullable: true),
+                    StartDate = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
+                    EndDate = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
+                    Instructions = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    IsPrn = table.Column<bool>(type: "boolean", nullable: false),
+                    PrnReason = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    SortOrder = table.Column<int>(type: "integer", nullable: false),
+                    AllergyOverride = table.Column<bool>(type: "boolean", nullable: false),
+                    AllergyOverrideReason = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_hms_prescription_items", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_hms_prescription_items_hms_medications_MedicationId",
+                        column: x => x.MedicationId,
+                        principalTable: "hms_medications",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_hms_prescription_items_hms_prescriptions_PrescriptionId",
+                        column: x => x.PrescriptionId,
+                        principalTable: "hms_prescriptions",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "purchase_bill_item_import_components",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    purchase_bill_item_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    component_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    allocated_amount = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_purchase_bill_item_import_components", x => x.id);
+                    table.ForeignKey(
+                        name: "FK_purchase_bill_item_import_components_import_cost_components~",
+                        column: x => x.component_id,
+                        principalTable: "import_cost_components",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_purchase_bill_item_import_components_purchase_bill_items_pu~",
+                        column: x => x.purchase_bill_item_id,
+                        principalTable: "purchase_bill_items",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                 });
@@ -4438,6 +4737,17 @@ namespace SkyForge.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_hms_diagnosis_codes_Display",
+                table: "hms_diagnosis_codes",
+                column: "Display");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_hms_diagnosis_codes_System_Code",
+                table: "hms_diagnosis_codes",
+                columns: new[] { "System", "Code" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_hms_doctor_commission_rules_DoctorId_IsActive",
                 table: "hms_doctor_commission_rules",
                 columns: new[] { "DoctorId", "IsActive" });
@@ -4495,6 +4805,16 @@ namespace SkyForge.Migrations
                 columns: new[] { "CompanyId", "IsActive" });
 
             migrationBuilder.CreateIndex(
+                name: "IX_hms_encounter_diagnoses_DiagnosisCodeId",
+                table: "hms_encounter_diagnoses",
+                column: "DiagnosisCodeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_hms_encounter_diagnoses_EncounterId_Type",
+                table: "hms_encounter_diagnoses",
+                columns: new[] { "EncounterId", "Type" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_hms_encounters_AppointmentId",
                 table: "hms_encounters",
                 column: "AppointmentId",
@@ -4518,6 +4838,58 @@ namespace SkyForge.Migrations
             migrationBuilder.CreateIndex(
                 name: "IX_hms_encounters_PatientId",
                 table: "hms_encounters",
+                column: "PatientId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_hms_medications_GenericName",
+                table: "hms_medications",
+                column: "GenericName");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_hms_medications_Name",
+                table: "hms_medications",
+                column: "Name");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_hms_medications_RxNormCui",
+                table: "hms_medications",
+                column: "RxNormCui");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_hms_prescription_items_MedicationId",
+                table: "hms_prescription_items",
+                column: "MedicationId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_hms_prescription_items_PrescriptionId_SortOrder",
+                table: "hms_prescription_items",
+                columns: new[] { "PrescriptionId", "SortOrder" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_hms_prescription_sequences_CompanyId",
+                table: "hms_prescription_sequences",
+                column: "CompanyId",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_hms_prescriptions_CompanyId_PrescriptionNumber",
+                table: "hms_prescriptions",
+                columns: new[] { "CompanyId", "PrescriptionNumber" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_hms_prescriptions_DoctorId",
+                table: "hms_prescriptions",
+                column: "DoctorId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_hms_prescriptions_EncounterId",
+                table: "hms_prescriptions",
+                column: "EncounterId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_hms_prescriptions_PatientId",
+                table: "hms_prescriptions",
                 column: "PatientId");
 
             migrationBuilder.CreateIndex(
@@ -4547,6 +4919,22 @@ namespace SkyForge.Migrations
                 table: "hms_vital_signs",
                 column: "EncounterId",
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_import_cost_components_company_id_code",
+                table: "import_cost_components",
+                columns: new[] { "company_id", "code" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_import_cost_components_default_account_id",
+                table: "import_cost_components",
+                column: "default_account_id");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_import_cost_components_payable_account_id",
+                table: "import_cost_components",
+                column: "payable_account_id");
 
             migrationBuilder.CreateIndex(
                 name: "IX_InitialOpeningBalances_AccountId",
@@ -5029,6 +5417,27 @@ namespace SkyForge.Migrations
                 name: "IX_Payments_UserId",
                 table: "Payments",
                 column: "UserId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_purchase_bill_import_components_component_id",
+                table: "purchase_bill_import_components",
+                column: "component_id");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_purchase_bill_import_components_purchase_bill_id_component_~",
+                table: "purchase_bill_import_components",
+                columns: new[] { "purchase_bill_id", "component_id" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_purchase_bill_item_import_components_component_id",
+                table: "purchase_bill_item_import_components",
+                column: "component_id");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_purchase_bill_item_import_components_purchase_bill_item_id",
+                table: "purchase_bill_item_import_components",
+                column: "purchase_bill_item_id");
 
             migrationBuilder.CreateIndex(
                 name: "IX_purchase_bill_items_unit_id",
@@ -6174,6 +6583,15 @@ namespace SkyForge.Migrations
                 name: "hms_doctor_schedules");
 
             migrationBuilder.DropTable(
+                name: "hms_encounter_diagnoses");
+
+            migrationBuilder.DropTable(
+                name: "hms_prescription_items");
+
+            migrationBuilder.DropTable(
+                name: "hms_prescription_sequences");
+
+            migrationBuilder.DropTable(
                 name: "hms_queue_tokens");
 
             migrationBuilder.DropTable(
@@ -6249,7 +6667,10 @@ namespace SkyForge.Migrations
                 name: "PaymentEntries");
 
             migrationBuilder.DropTable(
-                name: "purchase_bill_items");
+                name: "purchase_bill_import_components");
+
+            migrationBuilder.DropTable(
+                name: "purchase_bill_item_import_components");
 
             migrationBuilder.DropTable(
                 name: "purchase_return_items");
@@ -6288,13 +6709,25 @@ namespace SkyForge.Migrations
                 name: "UserDevices");
 
             migrationBuilder.DropTable(
-                name: "hms_encounters");
+                name: "hms_diagnosis_codes");
+
+            migrationBuilder.DropTable(
+                name: "hms_medications");
+
+            migrationBuilder.DropTable(
+                name: "hms_prescriptions");
 
             migrationBuilder.DropTable(
                 name: "compositions");
 
             migrationBuilder.DropTable(
                 name: "patient_allergies");
+
+            migrationBuilder.DropTable(
+                name: "import_cost_components");
+
+            migrationBuilder.DropTable(
+                name: "purchase_bill_items");
 
             migrationBuilder.DropTable(
                 name: "sales_quotations");
@@ -6312,7 +6745,7 @@ namespace SkyForge.Migrations
                 name: "Roles");
 
             migrationBuilder.DropTable(
-                name: "hms_appointments");
+                name: "hms_encounters");
 
             migrationBuilder.DropTable(
                 name: "Stores");
@@ -6342,6 +6775,12 @@ namespace SkyForge.Migrations
                 name: "sales_returns");
 
             migrationBuilder.DropTable(
+                name: "hms_appointments");
+
+            migrationBuilder.DropTable(
+                name: "sales_bills");
+
+            migrationBuilder.DropTable(
                 name: "hms_departments");
 
             migrationBuilder.DropTable(
@@ -6349,9 +6788,6 @@ namespace SkyForge.Migrations
 
             migrationBuilder.DropTable(
                 name: "patients");
-
-            migrationBuilder.DropTable(
-                name: "sales_bills");
 
             migrationBuilder.DropTable(
                 name: "Settings");

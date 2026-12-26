@@ -125,6 +125,10 @@ namespace SkyForge.Data
 
         public DbSet<AccountShareToken> AccountShareTokens { get; set; }
 
+        public DbSet<ImportCostComponent> ImportCostComponents { get; set; }
+        public DbSet<PurchaseBillImportComponent> PurchaseBillImportComponents { get; set; }
+        public DbSet<PurchaseBillItemImportComponent> PurchaseBillItemImportComponents { get; set; }
+
 
         // HMS — Patient
         public DbSet<Patient> Patients { get; set; }
@@ -2609,6 +2613,44 @@ namespace SkyForge.Data
                 .HasMaxLength(100);
             });
 
+            modelBuilder.Entity<ImportCostComponent>(e =>
+            {
+                e.HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
+                e.HasOne(x => x.DefaultAccount)
+                 .WithMany()
+                 .HasForeignKey(x => x.DefaultAccountId)
+                 .OnDelete(DeleteBehavior.SetNull);
+                e.HasOne(x => x.PayableAccount)
+                 .WithMany()
+                 .HasForeignKey(x => x.PayableAccountId)
+                 .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            modelBuilder.Entity<PurchaseBillImportComponent>(e =>
+            {
+                e.HasOne(x => x.PurchaseBill)
+                 .WithMany(p => p.ImportComponents)
+                 .HasForeignKey(x => x.PurchaseBillId)
+                 .OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(x => x.Component)
+                 .WithMany()
+                 .HasForeignKey(x => x.ComponentId)
+                 .OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(x => new { x.PurchaseBillId, x.ComponentId }).IsUnique();
+            });
+
+            modelBuilder.Entity<PurchaseBillItemImportComponent>(e =>
+            {
+                e.HasOne(x => x.PurchaseBillItem)
+                 .WithMany(i => i.ImportComponents)
+                 .HasForeignKey(x => x.PurchaseBillItemId)
+                 .OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(x => x.Component)
+                 .WithMany()
+                 .HasForeignKey(x => x.ComponentId)
+                 .OnDelete(DeleteBehavior.Restrict);
+            });
+
             // ============ HMS: Patient ============
             modelBuilder.HasPostgresExtension("pg_trgm");   // for trigram indexes; remove if not on Postgres
 
@@ -3007,15 +3049,57 @@ namespace SkyForge.Data
             });
 
             // ─── Medications ───────────────────────────────────────────
+            // modelBuilder.Entity<Medication>(e =>
+            // {
+            //     e.ToTable("hms_medications");
+            //     e.HasIndex(m => m.Name);
+            //     e.HasIndex(m => m.GenericName);
+            //     e.HasIndex(m => m.RxNormCui);
+            //     e.Property(m => m.Form).HasConversion<string>().HasMaxLength(30);
+            //     e.HasQueryFilter(m => m.IsActive);
+
+            //     e.HasIndex(m => m.CompositionId);
+            //     e.HasIndex(m => m.ItemId);
+            //     e.HasIndex(m => new { m.CompositionId, m.ItemId }).IsUnique()
+            //         .HasFilter("composition_id IS NOT NULL OR item_id IS NOT NULL");
+
+            //     e.HasOne(m => m.Composition)
+            //         .WithMany()
+            //         .HasForeignKey(m => m.CompositionId)
+            //         .OnDelete(DeleteBehavior.SetNull);
+
+            //     e.HasOne(m => m.Item)
+            //         .WithMany()
+            //         .HasForeignKey(m => m.ItemId)
+            //         .OnDelete(DeleteBehavior.SetNull);
+
+            // });
+
             modelBuilder.Entity<Medication>(e =>
-            {
-                e.ToTable("hms_medications");
-                e.HasIndex(m => m.Name);
-                e.HasIndex(m => m.GenericName);
-                e.HasIndex(m => m.RxNormCui);
-                e.Property(m => m.Form).HasConversion<string>().HasMaxLength(30);
-                e.HasQueryFilter(m => m.IsActive);
-            });
+{
+    e.ToTable("hms_medications");
+    e.HasIndex(m => m.Name);
+    e.HasIndex(m => m.GenericName);
+    e.HasIndex(m => m.RxNormCui);
+    e.Property(m => m.Form).HasConversion<string>().HasMaxLength(30);
+    e.HasQueryFilter(m => m.IsActive);
+
+    e.HasIndex(m => m.CompositionId);
+    e.HasIndex(m => m.ItemId);
+    e.HasIndex(m => new { m.CompositionId, m.ItemId })
+        .IsUnique()
+        .HasFilter("\"CompositionId\" IS NOT NULL OR \"ItemId\" IS NOT NULL");
+
+    e.HasOne(m => m.Composition)
+        .WithMany()
+        .HasForeignKey(m => m.CompositionId)
+        .OnDelete(DeleteBehavior.SetNull);
+
+    e.HasOne(m => m.Item)
+        .WithMany()
+        .HasForeignKey(m => m.ItemId)
+        .OnDelete(DeleteBehavior.SetNull);
+});
 
             // ─── Prescriptions ─────────────────────────────────────────
             modelBuilder.Entity<Prescription>(e =>

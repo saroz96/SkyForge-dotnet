@@ -21,6 +21,7 @@ using SkyForge.Services.UnitServices;
 using SkyForge.Services.UserServices;
 using SkyForge.Services.Retailer.CompositionServices;
 using SkyForge.Services.Retailer.PurchaseServices;
+using SkyForge.Services.Retailer.ImportCostComponentServices;
 using System.Text;
 using System.Text.Json.Serialization;
 using SkyForge.Services.BillNumberServices;
@@ -51,6 +52,7 @@ using SkyForge.Services.AuditReportServices;
 using SkyForge.Services.Retailer.CashCounterServices;
 using SkyForge.Services.AttendanceServices;
 using SkyForge.Services.DeviceServices;
+using SkyForge.Services.Retailer.ImportCostComponentServices;
 using PuppeteerSharp;
 using SkyForge.Services.Hms;
 
@@ -159,6 +161,7 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
         options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
         options.JsonSerializerOptions.WriteIndented = true;
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
 
 // Register your services
@@ -180,6 +183,7 @@ builder.Services.AddScoped<IRetailerDashboardService, RetailerDashboardService>(
 builder.Services.AddScoped<IItemService, ItemService>();
 builder.Services.AddScoped<ICompositionService, CompositionService>();
 builder.Services.AddScoped<IPurchaseService, PurchaseService>();
+builder.Services.AddScoped<IImportCostComponentService, ImportCostComponentService>();
 builder.Services.AddScoped<IBillPrefixService, BillPrefixService>();
 builder.Services.AddScoped<IBillNumberService, BillNumberService>();
 builder.Services.AddScoped<IAccountBalanceService, AccountBalanceService>();
@@ -216,7 +220,7 @@ builder.Services.AddScoped<IAuditService, AuditService>();
 builder.Services.AddScoped<IAuditReportService, AuditReportService>();
 builder.Services.AddScoped<IPdfService, PdfService>();
 builder.Services.AddSingleton<IAuthorizationHandler, TradeTypeAuthorizationHandler>();
-
+builder.Services.AddScoped<IImportCostComponentService, ImportCostComponentService>();
 
 // HMS
 builder.Services.AddScoped<IUhidGenerator, UhidGenerator>();

@@ -66,5 +66,8 @@ namespace SkyForge.Dto.RetailerDto.PurchaseBillDto
         public DateTime CreatedAt { get; set; }
 
         public DateTime UpdatedAt { get; set; }
+
+        public bool ClaimImportVat { get; set; }
+        public decimal? ForeignCifAmount { get; set; }
     }
 }

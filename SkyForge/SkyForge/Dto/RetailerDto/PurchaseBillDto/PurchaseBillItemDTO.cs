@@ -87,5 +87,14 @@ namespace SkyForge.Dto.RetailerDto.PurchaseBillDto
         public string? NepaliDate { get; set; }
         public DateTime Date { get; set; }
 
+        // ===== IMPORT SUPPORT =====
+        public decimal? CifValuePerItem { get; set; }
+        public decimal? CustomsDutyPerItem { get; set; }
+        public decimal? ExciseDutyPerItem { get; set; }
+        public decimal? ImportVatPerItem { get; set; }
+        public decimal? WeightKgPerItem { get; set; }
+        public string? HsCodePerItem { get; set; }
+        // ===== END IMPORT SUPPORT =====
+
     }
 }

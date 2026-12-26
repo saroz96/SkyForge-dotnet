@@ -157,6 +157,8 @@ import PendingApproval from './components/credential/PendingApproval';
 import DeviceApprovalQueue from './components/systemOwner/pages/DeviceApprovalQueue';
 import ApprovedDevices from './components/company/ApprovedDevices';
 import hmsRoutes from './routes/HmsRoutes';
+import ImportCostComponents from './components/retailer/settings/ImportCostComponents';
+import ImportPurchase from './components/retailer/purchase/ImportPurchase';
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL ||
   (process.env.NODE_ENV === 'production' ? 'https://api.amsacc.com' : 'http://localhost:5142');
@@ -429,6 +431,14 @@ function AppContent() {
               }
             />
             <Route
+              path="/retailer/import-purchase"
+              element={
+                <ProtectedRoute>
+                  <ImportPurchase />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/retailer/purchase/edit/:id"
               element={
                 <ProtectedRoute>
@@ -485,7 +495,13 @@ function AppContent() {
                 </ProtectedRoute>
               }
             />
-
+            <Route path="/retailer/settings/import-cost-components"
+              element={
+                <ProtectedRoute>
+                  <ImportCostComponents />
+                </ProtectedRoute>
+              }
+            />
             {/**Sales */}
             <Route
               path="/retailer/sales"

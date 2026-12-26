@@ -148,5 +148,12 @@ namespace SkyForge.Models.Retailer.Purchase
 
         [NotMapped]
         public decimal CalculatedAltPuPrice => WsUnit.HasValue && WsUnit > 0 ? (AltPuPrice ?? 0) / WsUnit.Value : 0;
+        
+        // ===== IMPORT SUPPORT =====
+        [Column("landed_cost_per_unit")]
+        [Precision(18, 2)]
+        public decimal? LandedCostPerUnit { get; set; }
+
+        public virtual ICollection<PurchaseBillItemImportComponent> ImportComponents { get; set; } = new List<PurchaseBillItemImportComponent>();
     }
 }

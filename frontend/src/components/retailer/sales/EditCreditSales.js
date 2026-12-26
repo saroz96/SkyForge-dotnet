@@ -833,14 +833,14 @@ const EditCreditSales = () => {
         itemsToValidate.forEach((item, index) => {
             const batchKey = `${item.itemId}-${item.batchNumber}-${item.uniqueUuid}`;
 
-            if (stockValidation.batchStockMap.has(batchKey)) {
-                const isValid = validateQuantity(index, item.quantity, itemsToValidate);
-                if (!isValid) {
-                    const remainingStock = getRemainingStock(item, itemsToValidate);
-                    const availableStock = getAvailableStockForDisplay(item);
-                    newErrors[index] = `Stock: ${availableStock} | Rem.: ${remainingStock}`;
-                }
-            }
+            // if (stockValidation.batchStockMap.has(batchKey)) {
+            //     const isValid = validateQuantity(index, item.quantity, itemsToValidate);
+            //     if (!isValid) {
+            //         const remainingStock = getRemainingStock(item, itemsToValidate);
+            //         const availableStock = getAvailableStockForDisplay(item);
+            //         newErrors[index] = `Stock: ${availableStock} | Rem.: ${remainingStock}`;
+            //     }
+            // }
         });
 
         setQuantityErrors(newErrors);
@@ -1715,18 +1715,18 @@ const EditCreditSales = () => {
                     const remainingStock = getRemainingStock(item, updatedItems);
                     const availableStock = getAvailableStockForDisplay(item);
 
-                    if (!isValid) {
-                        setQuantityErrors(prev => ({
-                            ...prev,
-                            [index]: `Stock: ${availableStock} | Rem.: ${remainingStock}`
-                        }));
-                    } else {
-                        setQuantityErrors(prev => {
-                            const newErrors = { ...prev };
-                            delete newErrors[index];
-                            return newErrors;
-                        });
-                    }
+                    // if (!isValid) {
+                    //     setQuantityErrors(prev => ({
+                    //         ...prev,
+                    //         [index]: `Stock: ${availableStock} | Rem.: ${remainingStock}`
+                    //     }));
+                    // } else {
+                    //     setQuantityErrors(prev => {
+                    //         const newErrors = { ...prev };
+                    //         delete newErrors[index];
+                    //         return newErrors;
+                    //     });
+                    // }
                 }
             }
 
@@ -2130,23 +2130,23 @@ const EditCreditSales = () => {
     const handleSubmit = async (e, print = false) => {
         e.preventDefault();
 
-        const isValid = validateAllQuantities();
-        if (!isValid) {
-            setNotification({
-                show: true,
-                message: 'Please fix quantity errors before submitting',
-                type: 'error'
-            });
+        // const isValid = validateAllQuantities();
+        // if (!isValid) {
+        //     setNotification({
+        //         show: true,
+        //         message: 'Please fix quantity errors before submitting',
+        //         type: 'error'
+        //     });
 
-            const firstErrorIndex = Object.keys(quantityErrors)[0];
-            if (firstErrorIndex !== undefined) {
-                setTimeout(() => {
-                    document.getElementById(`quantity-${firstErrorIndex}`)?.focus();
-                }, 100);
-            }
+        //     const firstErrorIndex = Object.keys(quantityErrors)[0];
+        //     if (firstErrorIndex !== undefined) {
+        //         setTimeout(() => {
+        //             document.getElementById(`quantity-${firstErrorIndex}`)?.focus();
+        //         }, 100);
+        //     }
 
-            return;
-        }
+        //     return;
+        // }
 
         setIsSaving(true);
 

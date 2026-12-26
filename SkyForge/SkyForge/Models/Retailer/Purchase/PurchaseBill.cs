@@ -159,7 +159,56 @@ namespace SkyForge.Models.Retailer.Purchase
         [Column("transaction_date")]
         public DateTime TransactionDate { get; set; }
 
+        // ===== IMPORT SUPPORT =====
+        [Column("is_import")]
+        public bool IsImport { get; set; } = false;
+
+        [Column("import_country")]
+        [StringLength(100)]
+        public string? ImportCountry { get; set; }
+
+        [Column("import_declaration_no")]
+        [StringLength(100)]
+        public string? ImportDeclarationNo { get; set; }
+
+        [Column("declaration_date")]
+        public DateTime? DeclarationDate { get; set; }
+
+        [Column("port_of_loading")]
+        [StringLength(100)]
+        public string? PortOfLoading { get; set; }
+
+        [Column("port_of_discharge")]
+        [StringLength(100)]
+        public string? PortOfDischarge { get; set; }
+
+        [Column("vessel_or_flight_no")]
+        [StringLength(100)]
+        public string? VesselOrFlightNo { get; set; }
+
+        [Column("shipping_bill_no")]
+        [StringLength(100)]
+        public string? ShippingBillNo { get; set; }
+
+        [Column("foreign_currency")]
+        [StringLength(10)]
+        public string? ForeignCurrency { get; set; }
+
+        [Column("foreign_cif_amount")]
+        [Precision(18, 2)]
+        public decimal? ForeignCifAmount { get; set; }
+
+        [Column("exchange_rate")]
+        [Precision(18, 4)]
+        public decimal? ExchangeRate { get; set; }
+
+        [Column("cif_value")]
+        [Precision(18, 2)]
+        public decimal? CifValue { get; set; }
+
         public virtual ICollection<PurchaseBillItem> Items { get; set; } = new List<PurchaseBillItem>();
+
+        public virtual ICollection<PurchaseBillImportComponent> ImportComponents { get; set; } = new List<PurchaseBillImportComponent>();
 
         // Index for unique constraint
         [Index("IX_PurchaseBill_BillNumber_Company_FiscalYear", IsUnique = true,

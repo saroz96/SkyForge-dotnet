@@ -31,6 +31,39 @@ namespace SkyForge.Controllers.Retailer
             _purchaseService = purchaseService;
         }
 
+        [HttpGet("purchase/import-components")]
+        public async Task<IActionResult> GetImportComponents()
+        {
+            var companyId = User.FindFirst("currentCompany")?.Value;
+            if (string.IsNullOrEmpty(companyId) || !Guid.TryParse(companyId, out var cid))
+                return BadRequest(new { success = false, error = "Company not selected" });
+
+            var components = await _purchaseService.GetImportComponentsAsync(cid);
+            return Ok(new { success = true, data = components });
+        }
+
+        [HttpPost("purchase/{billId}/import-components")]
+        public async Task<IActionResult> SaveImportComponents(
+            Guid billId, [FromBody] List<ImportComponentInputDto> components)
+        {
+            var companyId = User.FindFirst("currentCompany")?.Value;
+            var userId = User.FindFirst("userId")?.Value
+                         ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!Guid.TryParse(companyId, out var cid) || !Guid.TryParse(userId, out var uid))
+                return Unauthorized(new { success = false, error = "Invalid token" });
+
+            try
+            {
+                var result = await _purchaseService.SaveImportComponentsAsync(
+                    cid, billId, uid, components);
+                return Ok(new { success = true, data = result });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { success = false, error = ex.Message });
+            }
+        }
+
         // GET: api/retailer/purchase/last-purchase-date
         [HttpGet("last-purchase-date")]
         public async Task<IActionResult> GetLastPurchaseDate()
@@ -620,6 +653,181 @@ namespace SkyForge.Controllers.Retailer
                 });
             }
         }
+
+        // GET: api/retailer/import-purchase
+        [HttpGet("import-purchase")]
+        public async Task<IActionResult> GetImportPurchaseBills([FromQuery] DateTime? fromDate = null, [FromQuery] DateTime? toDate = null)
+        {
+            try
+            {
+                _logger.LogInformation("=== GetImportPurchaseBills Started ===");
+
+                var userId = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                var companyId = User.FindFirst("currentCompany")?.Value;
+                var tradeTypeClaim = User.FindFirst("tradeType")?.Value;
+
+                if (string.IsNullOrEmpty(userId) || !Guid.TryParse(userId, out Guid userIdGuid))
+                {
+                    return Unauthorized(new
+                    {
+                        success = false,
+                        error = "Invalid user token. Please login again."
+                    });
+                }
+
+                if (string.IsNullOrEmpty(companyId) || !Guid.TryParse(companyId, out Guid companyIdGuid))
+                {
+                    return BadRequest(new
+                    {
+                        success = false,
+                        error = "No company selected. Please select a company first."
+                    });
+                }
+
+                if (string.IsNullOrEmpty(tradeTypeClaim) || !Enum.TryParse<TradeType>(tradeTypeClaim, out var tradeType) || tradeType != TradeType.Retailer)
+                {
+                    return StatusCode(403, new
+                    {
+                        success = false,
+                        error = "Access restricted to retailer accounts"
+                    });
+                }
+
+                var purchaseBills = await _purchaseService.GetImportPurchaseBillsAsync(companyIdGuid, fromDate, toDate);
+
+                return Ok(new
+                {
+                    success = true,
+                    data = purchaseBills
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in GetPurchaseBills");
+                return StatusCode(500, new
+                {
+                    success = false,
+                    error = "Internal server error while fetching purchase bills",
+                    details = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development" ? ex.Message : null
+                });
+            }
+        }
+
+        [HttpPost("import-purchase")]
+        public async Task<IActionResult> CreateImportPurchaseBill([FromBody] CreatePurchaseBillDTO request)
+        {
+            try
+            {
+                _logger.LogInformation("=== CreateImportPurchaseBill Started ===");
+
+                var userId = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                var companyId = User.FindFirst("currentCompany")?.Value;
+                var fiscalYearIdClaim = User.FindFirst("fiscalYearId")?.Value;
+                var tradeTypeClaim = User.FindFirst("tradeType")?.Value;
+
+                if (string.IsNullOrEmpty(userId) || !Guid.TryParse(userId, out Guid userIdGuid))
+                {
+                    return Unauthorized(new
+                    {
+                        success = false,
+                        error = "Invalid user token. Please login again."
+                    });
+                }
+
+                if (string.IsNullOrEmpty(companyId) || !Guid.TryParse(companyId, out Guid companyIdGuid))
+                {
+                    return BadRequest(new
+                    {
+                        success = false,
+                        error = "No company selected. Please select a company first."
+                    });
+                }
+
+                // Handle fiscal year - get from claims first, then fallback to active fiscal year
+                Guid fiscalYearIdGuid;
+                if (string.IsNullOrEmpty(fiscalYearIdClaim) || !Guid.TryParse(fiscalYearIdClaim, out fiscalYearIdGuid))
+                {
+                    // If not in claims, get active fiscal year for the company
+                    var activeFiscalYear = await _context.FiscalYears
+                        .FirstOrDefaultAsync(f => f.CompanyId == companyIdGuid && f.IsActive);
+
+                    if (activeFiscalYear == null)
+                    {
+                        return BadRequest(new
+                        {
+                            success = false,
+                            error = "No active fiscal year found for this company."
+                        });
+                    }
+                    fiscalYearIdGuid = activeFiscalYear.Id;
+
+                    _logger.LogInformation($"Using active fiscal year: {fiscalYearIdGuid}");
+                }
+
+                if (string.IsNullOrEmpty(tradeTypeClaim) || !Enum.TryParse<TradeType>(tradeTypeClaim, out var tradeType) || tradeType != TradeType.Retailer)
+                {
+                    return StatusCode(403, new
+                    {
+                        success = false,
+                        error = "Access forbidden for this trade type"
+                    });
+                }
+
+                // Validate request
+                if (!ModelState.IsValid)
+                {
+                    var errors = ModelState.Values
+                        .SelectMany(v => v.Errors)
+                        .Select(e => e.ErrorMessage)
+                        .ToList();
+
+                    return BadRequest(new
+                    {
+                        success = false,
+                        error = "Validation failed",
+                        details = errors
+                    });
+                }
+
+                // Create purchase bill using service - pass fiscalYearIdGuid
+                var purchaseBill = await _purchaseService.CreateImportPurchaseBillAsync(
+                    request,
+                    userIdGuid,
+                    companyIdGuid,
+                    fiscalYearIdGuid
+                );
+
+                // Get response DTO
+                var responseDto = await _purchaseService.GetPurchaseBillAsync(purchaseBill.Id, companyIdGuid);
+
+                return Ok(new
+                {
+                    success = true,
+                    message = "Purchase bill created successfully",
+                    data = responseDto
+                });
+            }
+            catch (ArgumentException ex)
+            {
+                _logger.LogWarning(ex, "Validation error in CreatePurchaseBill");
+                return BadRequest(new
+                {
+                    success = false,
+                    error = ex.Message
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in CreatePurchaseBill");
+                return StatusCode(500, new
+                {
+                    success = false,
+                    error = "Internal server error while creating purchase bill",
+                    details = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development" ? ex.Message : null
+                });
+            }
+        }
+
 
         // GET: api/retailer/purchase
         [HttpGet("purchase")]
@@ -2116,7 +2324,7 @@ namespace SkyForge.Controllers.Retailer
                 });
             }
         }
-        
+
         [HttpGet("inventory-stock")]
         public async Task<IActionResult> GetInventoryStock(
             [FromQuery] string? searchTerm = null,

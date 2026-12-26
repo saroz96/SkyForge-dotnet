@@ -5,9 +5,11 @@ namespace SkyForge.Services.Retailer.PurchaseServices
 {
     public interface IPurchaseService
     {
+        Task<PurchaseBill> CreateImportPurchaseBillAsync(CreatePurchaseBillDTO dto, Guid userId, Guid companyId, Guid fiscalYearId);
         Task<PurchaseBill> CreatePurchaseBillAsync(CreatePurchaseBillDTO dto, Guid userId, Guid companyId, Guid fiscalYearId);
         Task<LastPurchaseDataDTO> GetLastPurchaseDataAsync(Guid itemId, Guid companyId);
         Task<PurchaseBillResponseDTO> GetPurchaseBillAsync(Guid id, Guid companyId);
+        Task<IEnumerable<PurchaseBillResponseDTO>> GetImportPurchaseBillsAsync(Guid companyId, DateTime? fromDate = null, DateTime? toDate = null);
         Task<IEnumerable<PurchaseBillResponseDTO>> GetPurchaseBillsAsync(Guid companyId, DateTime? fromDate = null, DateTime? toDate = null);
         Task<bool> DeletePurchaseBillAsync(Guid id, Guid companyId);
         Task<string> GetNextBillNumberAsync(Guid companyId, Guid fiscalYearId);
@@ -27,6 +29,12 @@ namespace SkyForge.Services.Retailer.PurchaseServices
             Guid companyId,
             Guid fiscalYearId,
             bool overwriteExisting = true);
+
+
+        Task<List<ImportCostComponentDto>> GetImportComponentsAsync(Guid companyId);
+        Task<ImportComponentSaveResultDto> SaveImportComponentsAsync(
+            Guid companyId, Guid purchaseBillId, Guid userId,
+            List<ImportComponentInputDto> components);
 
     }
 }

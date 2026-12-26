@@ -17,7 +17,7 @@ namespace SkyForge.Controllers.Hms
         { _svc = svc; _logger = logger; }
 
         private Guid CompanyId => Guid.Parse(User.FindFirst("currentCompany")!.Value!);
-        private Guid UserId    => Guid.Parse(User.FindFirst("userId")!.Value!);
+        private Guid UserId => Guid.Parse(User.FindFirst("userId")!.Value!);
 
         private IActionResult Handle(Exception ex)
         {
@@ -25,9 +25,9 @@ namespace SkyForge.Controllers.Hms
             return ex switch
             {
                 UnauthorizedAccessException => Unauthorized(new { error = ex.Message }),
-                KeyNotFoundException         => NotFound(new { error = ex.Message }),
-                InvalidOperationException    => BadRequest(new { error = ex.Message }),
-                _                            => StatusCode(500, new { error = "Internal server error", details = ex.Message })
+                KeyNotFoundException => NotFound(new { error = ex.Message }),
+                InvalidOperationException => BadRequest(new { error = ex.Message }),
+                _ => StatusCode(500, new { error = "Internal server error", details = ex.Message })
             };
         }
 
@@ -84,6 +84,24 @@ namespace SkyForge.Controllers.Hms
         public async Task<IActionResult> Cancel(int id, CancellationToken ct)
         {
             try { return Ok(await _svc.CancelAsync(CompanyId, UserId, id, ct)); }
+            catch (Exception ex) { return Handle(ex); }
+        }
+
+        [HttpGet("medications/pending-review")]
+        public async Task<IActionResult> PendingReview(CancellationToken ct)
+        {
+            try { return Ok(await _svc.GetPendingReviewMedicationsAsync(CompanyId, ct)); }
+            catch (Exception ex) { return Handle(ex); }
+        }
+
+        [HttpPut("medications/{id:int}/review")]
+        public async Task<IActionResult> Review(int id, [FromBody] MedicationReviewDto dto, CancellationToken ct)
+        {
+            try
+            {
+                await _svc.ReviewMedicationAsync(CompanyId, id, dto, ct);
+                return Ok();
+            }
             catch (Exception ex) { return Handle(ex); }
         }
     }

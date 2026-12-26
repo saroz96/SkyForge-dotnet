@@ -70,7 +70,34 @@ namespace SkyForge.Dto.RetailerDto.PurchaseBillDto
         public string? NepaliDate { get; set; }
         public string? TransactionDateNepali { get; set; }
 
+        // ===== IMPORT SUPPORT =====
+        public bool IsImport { get; set; } = false;
 
+        public string? ImportCountry { get; set; }
+
+        public string? ImportDeclarationNo { get; set; }
+
+        public DateTime? DeclarationDate { get; set; }
+
+        public string? PortOfLoading { get; set; }
+
+        public string? PortOfDischarge { get; set; }
+
+        public string? VesselOrFlightNo { get; set; }
+
+        public string? ShippingBillNo { get; set; }
+
+        public string? ForeignCurrency { get; set; }
+
+        /// <summary>CIF value in the foreign currency. NPR CIF is derived using ExchangeRate.</summary>
+        public decimal? ForeignCifAmount { get; set; }
+
+        public decimal? ExchangeRate { get; set; }
+
+        public decimal? CifValue { get; set; }
+
+        public List<ImportComponentInputDto>? ImportComponents { get; set; }
+        // ===== END IMPORT SUPPORT =====
     }
 
     public class PurchaseEntryDataDTO

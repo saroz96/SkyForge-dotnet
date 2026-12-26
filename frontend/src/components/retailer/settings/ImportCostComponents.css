@@ -1,0 +1,59 @@
+.import-components-page {
+    min-height: 100vh;
+    background-color: #f5f7fa;
+}
+
+.import-component-form-card {
+    position: sticky;
+    top: 12px;
+}
+
+.import-component-form-card .card-header {
+    background-color: #eef3f8;
+    font-size: 0.875rem;
+}
+
+.import-component-form-card .form-text {
+    font-size: 0.7rem;
+}
+
+.import-component-checks {
+    border: 1px solid #e3e7ec;
+    border-radius: 0.375rem;
+    padding: 0.5rem;
+    background-color: #fafbfc;
+}
+
+.import-component-checks .form-check-input {
+    margin-top: 0.15rem;
+}
+
+.import-component-search {
+    width: 220px;
+    max-width: 100%;
+}
+
+.import-component-table {
+    font-size: 0.75rem;
+}
+
+.import-component-table th,
+.import-component-table td {
+    vertical-align: middle;
+    padding: 0.35rem 0.45rem;
+}
+
+.import-component-badge {
+    font-size: 0.62rem;
+    font-weight: 600;
+}
+
+@media (max-width: 767.98px) {
+    .import-component-form-card {
+        position: static;
+    }
+
+    .import-component-search {
+        width: 100%;
+    }
+}

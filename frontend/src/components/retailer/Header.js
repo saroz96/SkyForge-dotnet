@@ -527,6 +527,25 @@ const Header = () => {
             </Link>
             <div className="sub-menu-wrapper slideInUp">
               <ul className="sub-menu">
+                {/* {(finalUser?.role === 'ADMINISTRATOR' || finalUser?.role === 'Supervisor' || finalUser?.role === 'Purchase' ||
+                  finalUser?.role === 'Account' || finalUser?.isAdmin ||
+                  finalUser?.menuPermissions?.get('createPurchase')) && (
+                    <li className="menu-item dropdown">
+                      <Link to="#">Import Purchase</Link>
+                      <ul className="sub-menu">
+                        <li className="menu-item">
+                          <Link to="/retailer/import-purchase">Add</Link>
+                        </li>
+                        {(finalUser?.role === 'ADMINISTRATOR' || finalUser?.role === 'Supervisor' || finalUser?.role === 'Purchase' ||
+                          finalUser?.role === 'Account' || finalUser?.isAdmin ||
+                          finalUser?.menuPermissions?.get('purchaseModify')) && (
+                            <li className="menu-item">
+                              <Link to="/retailer/purchase/finds">Edit</Link>
+                            </li>
+                          )}
+                      </ul>
+                    </li>
+                  )} */}
                 {(finalUser?.role === 'ADMINISTRATOR' || finalUser?.role === 'Supervisor' || finalUser?.role === 'Purchase' ||
                   finalUser?.role === 'Account' || finalUser?.isAdmin ||
                   finalUser?.menuPermissions?.get('createPurchase')) && (

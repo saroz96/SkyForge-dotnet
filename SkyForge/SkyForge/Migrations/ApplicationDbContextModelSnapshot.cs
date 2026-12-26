@@ -2612,6 +2612,9 @@ namespace SkyForge.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsOngoing")
                         .HasColumnType("boolean");
 
@@ -2738,6 +2741,9 @@ namespace SkyForge.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<Guid?>("CompositionId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Form")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -2762,10 +2768,16 @@ namespace SkyForge.Migrations
                     b.Property<bool>("IsPregnancyRisk")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid?>("ItemId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
+
+                    b.Property<bool>("NeedsReview")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Route")
                         .HasMaxLength(30)
@@ -2783,11 +2795,19 @@ namespace SkyForge.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CompositionId");
+
                     b.HasIndex("GenericName");
+
+                    b.HasIndex("ItemId");
 
                     b.HasIndex("Name");
 
                     b.HasIndex("RxNormCui");
+
+                    b.HasIndex("CompositionId", "ItemId")
+                        .IsUnique()
+                        .HasFilter("\"CompositionId\" IS NOT NULL OR \"ItemId\" IS NOT NULL");
 
                     b.ToTable("hms_medications", (string)null);
                 });
@@ -2930,7 +2950,7 @@ namespace SkyForge.Migrations
                     b.Property<bool>("IsPrn")
                         .HasColumnType("boolean");
 
-                    b.Property<int>("MedicationId")
+                    b.Property<int?>("MedicationId")
                         .HasColumnType("integer");
 
                     b.Property<int>("PrescriptionId")
@@ -5204,6 +5224,92 @@ namespace SkyForge.Migrations
                     b.ToTable("PaymentEntries", (string)null);
                 });
 
+            modelBuilder.Entity("SkyForge.Models.Retailer.Purchase.ImportCostComponent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CalculationBasis")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("calculation_basis");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("code");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("ComponentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("component_type");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("DefaultAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("default_account_id");
+
+                    b.Property<bool>("IncludeInCifValue")
+                        .HasColumnType("boolean")
+                        .HasColumnName("include_in_cif_value");
+
+                    b.Property<bool>("IncludeInVatBase")
+                        .HasColumnType("boolean")
+                        .HasColumnName("include_in_vat_base");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsCapitalizable")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_capitalizable");
+
+                    b.Property<bool>("IsSystem")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_system");
+
+                    b.Property<bool>("IsVatApplicable")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_vat_applicable");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid?>("PayableAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payable_account_id");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DefaultAccountId");
+
+                    b.HasIndex("PayableAccountId");
+
+                    b.HasIndex("CompanyId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("import_cost_components");
+                });
+
             modelBuilder.Entity("SkyForge.Models.Retailer.Purchase.PurchaseBill", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5221,6 +5327,11 @@ namespace SkyForge.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("bill_number");
 
+                    b.Property<decimal?>("CifValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("cif_value");
+
                     b.Property<Guid>("CompanyId")
                         .HasColumnType("uuid")
                         .HasColumnName("company_id");
@@ -5230,6 +5341,10 @@ namespace SkyForge.Migrations
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("date")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<DateTime?>("DeclarationDate")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("declaration_date");
 
                     b.Property<decimal?>("DiscountAmount")
                         .HasPrecision(18, 2)
@@ -5241,6 +5356,11 @@ namespace SkyForge.Migrations
                         .HasColumnType("numeric(5,2)")
                         .HasColumnName("discount_percentage");
 
+                    b.Property<decimal?>("ExchangeRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("exchange_rate");
+
                     b.Property<bool>("FirstPrinted")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -5250,6 +5370,30 @@ namespace SkyForge.Migrations
                     b.Property<Guid>("FiscalYearId")
                         .HasColumnType("uuid")
                         .HasColumnName("fiscal_year_id");
+
+                    b.Property<decimal?>("ForeignCifAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("foreign_cif_amount");
+
+                    b.Property<string>("ForeignCurrency")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("foreign_currency");
+
+                    b.Property<string>("ImportCountry")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("import_country");
+
+                    b.Property<string>("ImportDeclarationNo")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("import_declaration_no");
+
+                    b.Property<bool>("IsImport")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_import");
 
                     b.Property<string>("IsVatAll")
                         .HasMaxLength(50)
@@ -5289,6 +5433,16 @@ namespace SkyForge.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("payment_mode");
 
+                    b.Property<string>("PortOfDischarge")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("port_of_discharge");
+
+                    b.Property<string>("PortOfLoading")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("port_of_loading");
+
                     b.Property<int>("PrintCount")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
@@ -5316,6 +5470,11 @@ namespace SkyForge.Migrations
                     b.Property<Guid?>("SettingsId")
                         .HasColumnType("uuid")
                         .HasColumnName("settings_id");
+
+                    b.Property<string>("ShippingBillNo")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("shipping_bill_no");
 
                     b.Property<decimal?>("SubTotal")
                         .HasPrecision(18, 2)
@@ -5375,6 +5534,11 @@ namespace SkyForge.Migrations
                         .HasDefaultValue(13m)
                         .HasColumnName("vat_percentage");
 
+                    b.Property<string>("VesselOrFlightNo")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("vessel_or_flight_no");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AccountId");
@@ -5408,6 +5572,51 @@ namespace SkyForge.Migrations
                         .HasDatabaseName("IX_PurchaseBill_BillNumber_Company_FiscalYear");
 
                     b.ToTable("purchase_bills", (string)null);
+                });
+
+            modelBuilder.Entity("SkyForge.Models.Retailer.Purchase.PurchaseBillImportComponent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<decimal?>("BasisAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("basis_amount");
+
+                    b.Property<Guid>("ComponentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("component_id");
+
+                    b.Property<decimal?>("Percentage")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("percentage");
+
+                    b.Property<Guid>("PurchaseBillId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_bill_id");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("remarks");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ComponentId");
+
+                    b.HasIndex("PurchaseBillId", "ComponentId")
+                        .IsUnique();
+
+                    b.ToTable("purchase_bill_import_components");
                 });
 
             modelBuilder.Entity("SkyForge.Models.Retailer.Purchase.PurchaseBillItem", b =>
@@ -5499,6 +5708,11 @@ namespace SkyForge.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("item_id");
 
+                    b.Property<decimal?>("LandedCostPerUnit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("landed_cost_per_unit");
+
                     b.Property<decimal>("MarginPercentage")
                         .ValueGeneratedOnAdd()
                         .HasPrecision(5, 2)
@@ -5583,6 +5797,35 @@ namespace SkyForge.Migrations
                         {
                             t.HasCheckConstraint("CK_PurchaseBillItem_VatStatus", "vat_status IN ('13', 'vatExempt')");
                         });
+                });
+
+            modelBuilder.Entity("SkyForge.Models.Retailer.Purchase.PurchaseBillItemImportComponent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("AllocatedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("allocated_amount");
+
+                    b.Property<Guid>("ComponentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("component_id");
+
+                    b.Property<Guid>("PurchaseBillItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_bill_item_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ComponentId");
+
+                    b.HasIndex("PurchaseBillItemId");
+
+                    b.ToTable("purchase_bill_item_import_components");
                 });
 
             modelBuilder.Entity("SkyForge.Models.Retailer.PurchaseReturnModel.PurchaseReturn", b =>
@@ -8969,6 +9212,23 @@ namespace SkyForge.Migrations
                     b.Navigation("TargetPatient");
                 });
 
+            modelBuilder.Entity("SkyForge.Models.Hms.PrescriptionModel.Medication", b =>
+                {
+                    b.HasOne("SkyForge.Models.Retailer.CompositionModel.Composition", "Composition")
+                        .WithMany()
+                        .HasForeignKey("CompositionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("SkyForge.Models.Retailer.Items.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Composition");
+
+                    b.Navigation("Item");
+                });
+
             modelBuilder.Entity("SkyForge.Models.Hms.PrescriptionModel.Prescription", b =>
                 {
                     b.HasOne("SkyForge.Models.Hms.DoctorModel.Doctor", "Doctor")
@@ -9001,8 +9261,7 @@ namespace SkyForge.Migrations
                     b.HasOne("SkyForge.Models.Hms.PrescriptionModel.Medication", "Medication")
                         .WithMany()
                         .HasForeignKey("MedicationId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("SkyForge.Models.Hms.PrescriptionModel.Prescription", "Prescription")
                         .WithMany("Items")
@@ -9692,6 +9951,23 @@ namespace SkyForge.Migrations
                     b.Navigation("Payment");
                 });
 
+            modelBuilder.Entity("SkyForge.Models.Retailer.Purchase.ImportCostComponent", b =>
+                {
+                    b.HasOne("SkyForge.Models.AccountModel.Account", "DefaultAccount")
+                        .WithMany()
+                        .HasForeignKey("DefaultAccountId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("SkyForge.Models.AccountModel.Account", "PayableAccount")
+                        .WithMany()
+                        .HasForeignKey("PayableAccountId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("DefaultAccount");
+
+                    b.Navigation("PayableAccount");
+                });
+
             modelBuilder.Entity("SkyForge.Models.Retailer.Purchase.PurchaseBill", b =>
                 {
                     b.HasOne("SkyForge.Models.AccountModel.Account", "Account")
@@ -9765,6 +10041,25 @@ namespace SkyForge.Migrations
                     b.Navigation("VatAccount");
                 });
 
+            modelBuilder.Entity("SkyForge.Models.Retailer.Purchase.PurchaseBillImportComponent", b =>
+                {
+                    b.HasOne("SkyForge.Models.Retailer.Purchase.ImportCostComponent", "Component")
+                        .WithMany()
+                        .HasForeignKey("ComponentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SkyForge.Models.Retailer.Purchase.PurchaseBill", "PurchaseBill")
+                        .WithMany("ImportComponents")
+                        .HasForeignKey("PurchaseBillId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Component");
+
+                    b.Navigation("PurchaseBill");
+                });
+
             modelBuilder.Entity("SkyForge.Models.Retailer.Purchase.PurchaseBillItem", b =>
                 {
                     b.HasOne("SkyForge.Models.Retailer.Items.Item", "Item")
@@ -9790,6 +10085,25 @@ namespace SkyForge.Migrations
                     b.Navigation("PurchaseBill");
 
                     b.Navigation("Unit");
+                });
+
+            modelBuilder.Entity("SkyForge.Models.Retailer.Purchase.PurchaseBillItemImportComponent", b =>
+                {
+                    b.HasOne("SkyForge.Models.Retailer.Purchase.ImportCostComponent", "Component")
+                        .WithMany()
+                        .HasForeignKey("ComponentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SkyForge.Models.Retailer.Purchase.PurchaseBillItem", "PurchaseBillItem")
+                        .WithMany("ImportComponents")
+                        .HasForeignKey("PurchaseBillItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Component");
+
+                    b.Navigation("PurchaseBillItem");
                 });
 
             modelBuilder.Entity("SkyForge.Models.Retailer.PurchaseReturnModel.PurchaseReturn", b =>
@@ -10722,7 +11036,14 @@ namespace SkyForge.Migrations
 
             modelBuilder.Entity("SkyForge.Models.Retailer.Purchase.PurchaseBill", b =>
                 {
+                    b.Navigation("ImportComponents");
+
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("SkyForge.Models.Retailer.Purchase.PurchaseBillItem", b =>
+                {
+                    b.Navigation("ImportComponents");
                 });
 
             modelBuilder.Entity("SkyForge.Models.Retailer.PurchaseReturnModel.PurchaseReturn", b =>
