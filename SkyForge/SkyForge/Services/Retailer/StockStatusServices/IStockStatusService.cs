@@ -19,6 +19,7 @@ namespace SkyForge.Services.Retailer.StockStatusServices
             User user,
             DateTime fromDate,
             DateTime toDate,
-            string? vatFilter = null);
+            string? vatFilter = null,
+            bool all = false);
     }
 }

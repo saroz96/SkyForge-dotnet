@@ -327,6 +327,7 @@ const ClientDetails = () => {
     setStockError('');
 
     try {
+      const isAll = f.limit === 'all';
       const params = {
         companyId: client.id,
         fiscalYearId: activeFiscalYear.id,
@@ -334,8 +335,11 @@ const ClientDetails = () => {
         toDate: f.toDate,
         search: f.search || '',
         vatFilter: f.vatFilter || 'all',
-        page: f.page,
-        limit: f.limit,
+        // page: f.page,
+        // limit: f.limit,
+        page: isAll ? 1 : f.page,
+        limit: isAll ? 10 : f.limit,   // server ignores when all=true
+        all: isAll,                     // <-- sends true or false
         showPurchaseValue: f.showPurchaseValue,
         showSalesValue: f.showSalesValue
       };
@@ -2008,6 +2012,23 @@ const ClientDetails = () => {
                         <option value="0">Exempt</option>
                       </Form.Select>
                     </Col>
+                    <Col md={2}>
+                      <Form.Label className="fw-bold small text-muted mb-1">Rows per page</Form.Label>
+                      <Form.Select
+                        value={String(stockFilters.limit)}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          const limit = v === 'all' ? 'all' : parseInt(v, 10);
+                          setStockFilters(p => ({ ...p, limit, page: 1 }));
+                        }}
+                      >
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                        <option value="all">All</option>
+                      </Form.Select>
+                    </Col>
                     <Col md={3} className="d-flex gap-2 align-items-end">
                       <Form.Check
                         type="switch"
@@ -2024,6 +2045,8 @@ const ClientDetails = () => {
                         onChange={(e) => setStockFilters(p => ({ ...p, showSalesValue: e.target.checked }))}
                       />
                     </Col>
+
+
                   </Row>
 
                   <div className="mt-3 d-flex gap-2 align-items-center flex-wrap">
@@ -2208,7 +2231,7 @@ const ClientDetails = () => {
                   </Card>
 
                   {/* Pagination */}
-                  {stockData.pagination && stockData.pagination.pages > 1 && (
+                  {/* {stockData.pagination && stockData.pagination.pages > 1 && (
                     <div className="d-flex justify-content-between align-items-center mt-3">
                       <span className="small text-muted">
                         Page <strong>{stockData.pagination.current}</strong> of{' '}
@@ -2233,7 +2256,47 @@ const ClientDetails = () => {
                         >Next</Button>
                       </div>
                     </div>
+                  )} */}
+
+                  {/* Row count label */}
+                  {stockData.items?.length > 0 && (
+                    <div className="small text-muted mt-2">
+                      Showing <strong>{stockData.items.length}</strong>
+                      {stockFilters.limit !== 'all' && stockData.pagination?.total
+                        ? <> of <strong>{stockData.pagination.total}</strong></>
+                        : null} item(s)
+                    </div>
                   )}
+
+                  {/* Pagination (hidden when "All" is selected) */}
+                  {stockFilters.limit !== 'all'
+                    && stockData.pagination
+                    && stockData.pagination.pages > 1 && (
+                      <div className="d-flex justify-content-between align-items-center mt-3">
+                        <span className="small text-muted">
+                          Page <strong>{stockData.pagination.current}</strong> of{' '}
+                          <strong>{stockData.pagination.pages}</strong>
+                        </span>
+                        <div className="d-flex gap-2">
+                          <Button
+                            size="sm" variant="outline-secondary"
+                            disabled={stockData.pagination.current <= 1 || stockLoading}
+                            onClick={() => {
+                              const f = { ...stockFilters, page: stockData.pagination.current - 1 };
+                              setStockFilters(f); fetchStockStatus(f);
+                            }}
+                          >Previous</Button>
+                          <Button
+                            size="sm" variant="outline-secondary"
+                            disabled={stockData.pagination.current >= stockData.pagination.pages || stockLoading}
+                            onClick={() => {
+                              const f = { ...stockFilters, page: stockData.pagination.current + 1 };
+                              setStockFilters(f); fetchStockStatus(f);
+                            }}
+                          >Next</Button>
+                        </div>
+                      </div>
+                    )}
                 </>
               )}
 

@@ -34,6 +34,7 @@ namespace SkyForge.Controllers.Retailer
             [FromQuery] bool? showSalesValue = null,
             [FromQuery] int page = 1,
             [FromQuery] int limit = 10,
+            [FromQuery] bool all = false,
             [FromQuery] string search = "",
             [FromQuery] string? fromDate = null,
             [FromQuery] string? toDate = null,
@@ -208,7 +209,8 @@ namespace SkyForge.Controllers.Retailer
                     user,
                     fromDateTime,
                     toDateTime,
-                    vatFilter);
+                    vatFilter,
+                    all);
 
                 return Ok(new { success = true, data = result });
             }
@@ -242,6 +244,7 @@ namespace SkyForge.Controllers.Retailer
     [FromQuery] bool? showSalesValue = null,
     [FromQuery] int page = 1,
     [FromQuery] int limit = 10,
+    [FromQuery] bool all = false,
     [FromQuery] string search = "",
     [FromQuery] string? fromDate = null,
     [FromQuery] string? toDate = null,
@@ -303,7 +306,8 @@ namespace SkyForge.Controllers.Retailer
                     user,
                     fromDateTime,
                     toDateTime,
-                    vatFilter);
+                    vatFilter,
+                    all);
 
                 return Ok(new { success = true, data = result });
             }

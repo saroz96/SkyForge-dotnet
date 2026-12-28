@@ -40,10 +40,14 @@ namespace SkyForge.Services.Retailer.StockStatusServices
             User user,
             DateTime fromDate,
             DateTime toDate,
-            string? vatFilter = null)
+            string? vatFilter = null,
+            bool all = false)
         {
             try
             {
+                if (page < 1) page = 1;
+                if (limit <= 0) limit = 10;
+
                 // Get current fiscal year
                 var currentFiscalYear = await _context.FiscalYears
                     .AsNoTracking()
@@ -101,10 +105,27 @@ namespace SkyForge.Services.Retailer.StockStatusServices
                 int totalItems = await itemQuery.CountAsync();
 
                 // Get items with pagination
-                var items = await itemQuery
-                    .Skip((page - 1) * limit)
-                    .Take(limit)
-                    .ToListAsync();
+                // var items = await itemQuery
+                //     .Skip((page - 1) * limit)
+                //     .Take(limit)
+                //     .ToListAsync();
+
+                // Get items: all OR paginated
+                List<Item> items;
+                if (all)
+                {
+                    items = await itemQuery
+                        .OrderBy(i => i.Name)   // stable order for "All"
+                        .ToListAsync();
+                }
+                else
+                {
+                    items = await itemQuery
+                        .OrderBy(i => i.Name)
+                        .Skip((page - 1) * limit)
+                        .Take(limit)
+                        .ToListAsync();
+                }
 
                 // If no items found, return empty response
                 if (!items.Any())
@@ -132,7 +153,7 @@ namespace SkyForge.Services.Retailer.StockStatusServices
                         Items = new List<StockStatusItemDTO>(),
                         Pagination = new PaginationDTO
                         {
-                            Current = page,
+                            Current = all ? 1 : page,
                             Pages = 0,
                             Total = 0
                         },
@@ -371,10 +392,16 @@ namespace SkyForge.Services.Retailer.StockStatusServices
                     CurrentCompanyName = company.Name,
                     CompanyDateFormat = dateFormat,
                     Items = processedItems,
+                    // Pagination = new PaginationDTO
+                    // {
+                    //     Current = page,
+                    //     Pages = (int)Math.Ceiling((double)totalItems / limit),
+                    //     Total = totalItems
+                    // },
                     Pagination = new PaginationDTO
                     {
-                        Current = page,
-                        Pages = (int)Math.Ceiling((double)totalItems / limit),
+                        Current = all ? 1 : page,
+                        Pages = all ? 1 : (int)Math.Ceiling((double)totalItems / limit),
                         Total = totalItems
                     },
                     IsAdminOrSupervisor = isAdminOrSupervisor,
