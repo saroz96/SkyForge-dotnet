@@ -36,7 +36,5 @@ namespace SkyForge.Services.Retailer.PurchaseServices
             Guid companyId, Guid purchaseBillId, Guid userId,
             List<ImportComponentInputDto> components);
 
-        Task<PurchaseReportResponseDTO> GetPurchaseReportAsync(PurchaseReportRequestDTO request);
-        Task<byte[]> ExportPurchaseReportCsvAsync(PurchaseReportRequestDTO request);
     }
 }
