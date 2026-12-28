@@ -8885,169 +8885,146 @@ namespace SkyForge.Services.Retailer.SalesBillServices
             }
         }
 
+        public async Task<SalesReportResponseDTO> GetSalesReportAsync(SalesReportRequestDTO request)
+        {
+            if (request == null) throw new ArgumentNullException(nameof(request));
+            if (request.CompanyId == Guid.Empty)
+                throw new ArgumentException("CompanyId is required");
+            if (request.ToDate < request.FromDate)
+                throw new ArgumentException("ToDate must be greater than or equal to FromDate");
 
-        // public async Task<SalesVatReportDTO> GetSalesVatReportAsync(Guid companyId, Guid fiscalYearId, string? fromDate, string? toDate)
-        // {
-        //     try
-        //     {
-        //         _logger.LogInformation("GetSalesVatReportAsync called for Company: {CompanyId}, FiscalYear: {FiscalYearId}, FromDate: {FromDate}, ToDate: {ToDate}",
-        //             companyId, fiscalYearId, fromDate, toDate);
+            // Normalize to full-day range (inclusive)
+            var from = request.FromDate.Date;
+            var to = request.ToDate.Date.AddDays(1).AddTicks(-1);
 
-        //         // Get company details
-        //         var company = await _context.Companies
-        //             .Where(c => c.Id == companyId)
-        //             .Select(c => new CompanyInfoDTO
-        //             {
-        //                 Id = c.Id,
-        //                 Name = c.Name,
-        //                 Address = c.Address,
-        //                 City = c.City,
-        //                 Phone = c.Phone,
-        //                 Pan = c.Pan,
-        //                 RenewalDate = c.RenewalDate,
-        //                 DateFormat = c.DateFormat.ToString(),
-        //                 VatEnabled = c.VatEnabled,
-        //             })
-        //             .FirstOrDefaultAsync();
+            // Base query — bill-level aggregation in SQL (no N+1)
+            var query = _context.SalesBills
+                .AsNoTracking()
+                .Where(b => b.CompanyId == request.CompanyId
+                         && b.FiscalYearId == request.FiscalYearId
+                         && b.TransactionDate >= from
+                         && b.TransactionDate <= to);
 
-        //         if (company == null)
-        //             throw new ArgumentException("Company not found");
+            if (!string.IsNullOrWhiteSpace(request.PaymentMode))
+            {
+                var mode = request.PaymentMode.Trim().ToLower();
+                query = query.Where(b => b.PaymentMode != null &&
+                                         b.PaymentMode.ToLower() == mode);
+            }
 
-        //         // Get fiscal year
-        //         var currentFiscalYear = await _context.FiscalYears
-        //             .Where(f => f.Id == fiscalYearId && f.CompanyId == companyId)
-        //             .Select(f => new FiscalYearDTO
-        //             {
-        //                 Id = f.Id,
-        //                 Name = f.Name,
-        //                 StartDate = f.StartDate,
-        //                 EndDate = f.EndDate,
-        //                 StartDateNepali = f.StartDateNepali,
-        //                 EndDateNepali = f.EndDateNepali,
-        //                 IsActive = f.IsActive,
-        //             })
-        //             .FirstOrDefaultAsync();
+            if (request.AccountId.HasValue)
+                query = query.Where(b => b.AccountId == request.AccountId.Value);
 
-        //         string companyDateFormat = company.DateFormat?.ToLower() ?? "english";
-        //         string nepaliDate = DateTime.UtcNow.ToString("yyyy-MM-dd");
+            if (request.IsVatExempt.HasValue)
+                query = query.Where(b => b.IsVatExempt == request.IsVatExempt.Value);
 
-        //         // If no date range provided, return empty report
-        //         if (string.IsNullOrEmpty(fromDate) || string.IsNullOrEmpty(toDate))
-        //         {
-        //             _logger.LogInformation("No date range provided, returning empty report");
-        //             return new SalesVatReportDTO
-        //             {
-        //                 Company = company,
-        //                 CurrentFiscalYear = currentFiscalYear,
-        //                 SalesVatReport = new List<SalesVatEntryDTO>(),
-        //                 CompanyDateFormat = companyDateFormat,
-        //                 NepaliDate = nepaliDate,
-        //                 CurrentCompany = company,
-        //                 FromDate = fromDate ?? "",
-        //                 ToDate = toDate ?? "",
-        //                 CurrentCompanyName = company.Name
-        //             };
-        //         }
+            // Project directly to row DTO — item count via subquery
+            var rows = await query
+                .OrderByDescending(b => b.TransactionDate)
+                .ThenByDescending(b => b.BillNumber)
+                .Select(b => new SalesReportRowDTO
+                {
+                    BillId = b.Id,
+                    BillNumber = b.BillNumber,
+                    Date = b.Date,
+                    TransactionDate = b.TransactionDate,
+                    NepaliDate = b.NepaliDate,
+                    PaymentMode = b.PaymentMode,
+                    AccountName = b.Account != null ? b.Account.Name : null,
+                    SubTotal = b.SubTotal,
+                    NonVatSales = b.NonVatSales,
+                    TaxableAmount = b.TaxableAmount,
+                    DiscountAmount = b.DiscountAmount,
+                    VatAmount = b.VatAmount,
+                    RoundOffAmount = b.RoundOffAmount,
+                    TotalAmount = b.TotalAmount,
+                    CashReceivedAmount = b.CashReceivedAmount,
+                    CashRemainingAmount = b.CashRemainingAmount,
+                    CashSettlementStatus = b.CashSettlementStatus,
+                    IsVatExempt = b.IsVatExempt,
+                    ItemCount = b.Items.Count,
+                    CreatedBy = b.User != null ? b.User.Name : null   // adjust property name
+                })
+                .ToListAsync();
 
-        //         // Parse dates as AD dates (frontend sends AD dates)
-        //         DateTime startDateTime;
-        //         DateTime endDateTime;
+            // Summary
+            var summary = new SalesReportSummaryDTO
+            {
+                BillCount = rows.Count,
+                TotalSubTotal = rows.Sum(r => r.SubTotal),
+                TotalNonVatSales = rows.Sum(r => r.NonVatSales),
+                TotalTaxableAmount = rows.Sum(r => r.TaxableAmount),
+                TotalDiscount = rows.Sum(r => r.DiscountAmount),
+                TotalVatAmount = rows.Sum(r => r.VatAmount),
+                TotalRoundOff = rows.Sum(r => r.RoundOffAmount),
+                GrandTotal = rows.Sum(r => r.TotalAmount),
+                TotalCashReceived = rows.Sum(r => r.CashReceivedAmount),
+                TotalCashRemaining = rows.Sum(r => r.CashRemainingAmount),
+                CashSalesTotal = rows.Where(r => r.PaymentMode?.ToLower() == "cash").Sum(r => r.TotalAmount),
+                CreditSalesTotal = rows.Where(r => r.PaymentMode?.ToLower() == "credit").Sum(r => r.TotalAmount)
+            };
 
-        //         if (!DateTime.TryParse(fromDate, out startDateTime))
-        //         {
-        //             _logger.LogWarning("Invalid fromDate format: {FromDate}", fromDate);
-        //             startDateTime = DateTime.MinValue;
-        //         }
+            // Daily breakdown (for charts)
+            var daily = rows
+                .GroupBy(r => r.TransactionDate.Date)
+                .Select(g => new SalesDailyBreakdownDTO
+                {
+                    Date = g.Key,
+                    BillCount = g.Count(),
+                    TotalAmount = g.Sum(x => x.TotalAmount),
+                    VatAmount = g.Sum(x => x.VatAmount)
+                })
+                .OrderBy(x => x.Date)
+                .ToList();
 
-        //         if (!DateTime.TryParse(toDate, out endDateTime))
-        //         {
-        //             _logger.LogWarning("Invalid toDate format: {ToDate}", toDate);
-        //             endDateTime = DateTime.MaxValue;
-        //         }
+            return new SalesReportResponseDTO
+            {
+                Filter = request,
+                Summary = summary,
+                Rows = rows,
+                DailyBreakdown = daily
+            };
+        }
 
-        //         // Set end date to end of day
-        //         endDateTime = endDateTime.Date.AddDays(1).AddTicks(-1);
+        public async Task<byte[]> ExportSalesReportCsvAsync(SalesReportRequestDTO request)
+        {
+            var report = await GetSalesReportAsync(request);
 
-        //         _logger.LogInformation("Searching for bills between {StartDate} and {EndDate} (AD dates)",
-        //             startDateTime, endDateTime);
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("BillNumber,Date,PaymentMode,Account,SubTotal,NonVatSales,TaxableAmount,Discount,VatAmount,RoundOff,TotalAmount,CashReceived,CashRemaining,SettlementStatus,IsVatExempt,ItemCount,CreatedBy");
 
-        //         // Check if there are any sales bills for this company and fiscal year
-        //         var totalBillsCount = await _context.SalesBills
-        //             .CountAsync(sb => sb.CompanyId == companyId);
+            foreach (var r in report.Rows)
+            {
+                sb.AppendLine(string.Join(",",
+                    Esc(r.BillNumber),
+                    r.TransactionDate.ToString("yyyy-MM-dd"),
+                    Esc(r.PaymentMode),
+                    Esc(r.AccountName),
+                    r.SubTotal.ToString("0.00"),
+                    r.NonVatSales.ToString("0.00"),
+                    r.TaxableAmount.ToString("0.00"),
+                    r.DiscountAmount.ToString("0.00"),
+                    r.VatAmount.ToString("0.00"),
+                    r.RoundOffAmount.ToString("0.00"),
+                    r.TotalAmount.ToString("0.00"),
+                    r.CashReceivedAmount.ToString("0.00"),
+                    r.CashRemainingAmount.ToString("0.00"),
+                    Esc(r.CashSettlementStatus),
+                    r.IsVatExempt ? "Yes" : "No",
+                    r.ItemCount,
+                    Esc(r.CreatedBy)));
+            }
 
-        //         _logger.LogInformation("Total bills for company {CompanyId} and fiscal year {FiscalYearId}: {Count}",
-        //             companyId, fiscalYearId, totalBillsCount);
+            // Summary row
+            var s = report.Summary;
+            sb.AppendLine();
+            sb.AppendLine($"Summary,,,{s.BillCount} bills,,{s.TotalSubTotal:0.00},{s.TotalTaxableAmount:0.00},{s.TotalDiscount:0.00},{s.TotalVatAmount:0.00},{s.TotalRoundOff:0.00},{s.GrandTotal:0.00},{s.TotalCashReceived:0.00},{s.TotalCashRemaining:0.00}");
 
-        //         // Build query with date filter - ALWAYS use Date field (AD dates)
-        //         var query = _context.SalesBills
-        //             .Include(sb => sb.Account)
-        //             .Where(sb => sb.CompanyId == companyId &&
-        //                         sb.Date >= startDateTime &&
-        //                         sb.Date <= endDateTime);
+            return System.Text.Encoding.UTF8.GetBytes(sb.ToString());
 
-        //         // Log the SQL query for debugging
-        //         var sql = query.ToQueryString();
-        //         _logger.LogDebug("SQL Query: {Sql}", sql);
-
-        //         // Get bills ordered by date and bill number
-        //         var bills = await query
-        //             .OrderBy(sb => sb.Date)
-        //             .ThenBy(sb => sb.BillNumber)
-        //             .ToListAsync();
-
-        //         _logger.LogInformation("Found {Count} bills matching the criteria", bills.Count);
-
-        //         // If no bills found, log sample of all bills to debug
-        //         if (bills.Count == 0)
-        //         {
-        //             var sampleBills = await _context.SalesBills
-        //                 .Where(sb => sb.CompanyId == companyId)
-        //                 .OrderByDescending(sb => sb.Date)
-        //                 .Take(5)
-        //                 .Select(sb => new { sb.Id, sb.BillNumber, sb.Date, sb.NepaliDate })
-        //                 .ToListAsync();
-
-        //             _logger.LogInformation("Sample of recent bills (Date vs NepaliDate): {SampleBills}",
-        //                 string.Join(", ", sampleBills.Select(b => $"{b.BillNumber} - Date: {b.Date}, NepaliDate: {b.NepaliDate}")));
-        //         }
-
-        //         // Build the sales VAT report
-        //         var salesVatReport = bills.Select(bill => new SalesVatEntryDTO
-        //         {
-        //             BillNumber = bill.BillNumber,
-        //             Date = bill.Date,
-        //             NepaliDate = bill.NepaliDate,
-        //             TransactionDateNepali = bill.TransactionDateNepali,
-        //             AccountName = bill.Account != null ? bill.Account.Name ?? "" : bill.CashAccount ?? "Cash Sale",
-        //             PanNumber = bill.Account != null ? bill.Account.Pan ?? "" : bill.CashAccountPan ?? "",
-        //             TotalAmount = bill.TotalAmount,
-        //             DiscountAmount = bill.DiscountAmount,
-        //             NonVatSales = bill.NonVatSales,
-        //             TaxableAmount = bill.TaxableAmount,
-        //             VatAmount = bill.VatAmount,
-        //             IsCash = bill.Account == null
-        //         }).ToList();
-
-        //         return new SalesVatReportDTO
-        //         {
-        //             Company = company,
-        //             CurrentFiscalYear = currentFiscalYear,
-        //             SalesVatReport = salesVatReport,
-        //             CompanyDateFormat = companyDateFormat,
-        //             NepaliDate = nepaliDate,
-        //             CurrentCompany = company,
-        //             FromDate = fromDate,
-        //             ToDate = toDate,
-        //             CurrentCompanyName = company.Name,
-        //             IsAdminOrSupervisor = true // You may want to check user permissions here
-        //         };
-        //     }
-        //     catch (Exception ex)
-        //     {
-        //         _logger.LogError(ex, "Error in GetSalesVatReportAsync for Company: {CompanyId}", companyId);
-        //         throw;
-        //     }
-        // }
+            static string Esc(string? v) =>
+                string.IsNullOrEmpty(v) ? "" : $"\"{v.Replace("\"", "\"\"")}\"";
+        }
 
     }
 }

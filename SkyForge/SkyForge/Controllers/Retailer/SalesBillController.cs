@@ -3742,6 +3742,39 @@ namespace SkyForge.Controllers.Retailer
             }
         }
 
+
+        [HttpPost("report/sales")]
+        public async Task<IActionResult> GetSalesReport([FromBody] SalesReportRequestDTO request)
+        {
+            try
+            {
+                // Optional: enforce company/fiscal-year from auth claims instead of trusting body
+                // var companyId = User.GetCompanyId();
+                // request.CompanyId = companyId;
+
+                var result = await _salesBillService.GetSalesReportAsync(request);
+                return Ok(result);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Sales report failed");
+                return StatusCode(500, new { message = "Failed to generate sales report" });
+            }
+        }
+
+        [HttpPost("report/sales/export")]
+        public async Task<IActionResult> ExportSalesReport([FromBody] SalesReportRequestDTO request)
+        {
+            var bytes = await _salesBillService.ExportSalesReportCsvAsync(request);
+            var fileName = $"sales-report-{request.FromDate:yyyyMMdd}-to-{request.ToDate:yyyyMMdd}.csv";
+            return File(bytes, "text/csv", fileName);
+        }
+
+
         // GET: api/retailer/sales-vat-report
         [HttpGet("sales-vat-report")]
         public async Task<IActionResult> GetSalesVatReport([FromQuery] string? fromDate = null, [FromQuery] string? toDate = null)
@@ -4021,171 +4054,8 @@ namespace SkyForge.Controllers.Retailer
             }
         }
 
-        // [HttpGet("daily/sales-transactions")]
-        // public async Task<IActionResult> GetSalesTransactions(
-        //     [FromQuery] string fromDate,
-        //     [FromQuery] string toDate,
-        //     [FromQuery] Guid? accountId = null)
-        // {
-        //     try
-        //     {
-        //         _logger.LogInformation("=== GetCashTransactions Started ===");
 
-        //         var companyId = User.FindFirst("currentCompany")?.Value;
-        //         var fiscalYearIdClaim = User.FindFirst("fiscalYearId")?.Value;
 
-        //         if (string.IsNullOrEmpty(companyId) || !Guid.TryParse(companyId, out Guid companyIdGuid))
-        //             return BadRequest(new { success = false, error = "Company not found" });
-
-        //         // Get fiscal year
-        //         Guid fiscalYearIdGuid;
-        //         if (string.IsNullOrEmpty(fiscalYearIdClaim) || !Guid.TryParse(fiscalYearIdClaim, out fiscalYearIdGuid))
-        //         {
-        //             var activeFiscalYear = await _context.FiscalYears
-        //                 .FirstOrDefaultAsync(f => f.CompanyId == companyIdGuid && f.IsActive);
-        //             if (activeFiscalYear == null)
-        //                 return BadRequest(new { success = false, error = "No active fiscal year found" });
-        //             fiscalYearIdGuid = activeFiscalYear.Id;
-        //         }
-
-        //         // Parse dates
-        //         if (!DateTime.TryParse(fromDate, out DateTime fromDateParsed))
-        //             return BadRequest(new { success = false, error = "Invalid from date format" });
-
-        //         if (!DateTime.TryParse(toDate, out DateTime toDateParsed))
-        //             return BadRequest(new { success = false, error = "Invalid to date format" });
-
-        //         toDateParsed = toDateParsed.Date.AddDays(1).AddTicks(-1);
-
-        //         _logger.LogInformation($"Fetching cash transactions from {fromDateParsed} to {toDateParsed}");
-
-        //         // Get CASH SALES (payment mode is cash)
-        //         var cashSalesQuery = _context.SalesBills
-        //             .Where(sb => sb.CompanyId == companyIdGuid &&
-        //                         sb.FiscalYearId == fiscalYearIdGuid &&
-        //                         sb.PaymentMode != null &&
-        //                         sb.PaymentMode.ToLower() == "cash" &&
-        //                         sb.Date >= fromDateParsed &&
-        //                         sb.Date <= toDateParsed);
-
-        //         // Filter by account if provided (for credit sales, account is the party)
-        //         if (accountId.HasValue && accountId.Value != Guid.Empty)
-        //         {
-        //             cashSalesQuery = cashSalesQuery.Where(sb => sb.AccountId == accountId.Value);
-        //         }
-
-        //         var cashSales = await cashSalesQuery
-        //             .Include(sb => sb.Account)
-        //             .Include(sb => sb.User)
-        //             .OrderByDescending(sb => sb.Date)
-        //             .ThenByDescending(sb => sb.BillNumber)
-        //             .ToListAsync();
-
-        //         _logger.LogInformation($"Found {cashSales.Count} cash sales");
-
-        //         // Get CASH RETURNS (sales returns with cash payment mode)
-        //         var cashReturnsQuery = _context.SalesReturns
-        //             .Where(sr => sr.CompanyId == companyIdGuid &&
-        //                         sr.FiscalYearId == fiscalYearIdGuid &&
-        //                         sr.PaymentMode != null &&
-        //                         sr.PaymentMode.ToLower() == "cash" &&
-        //                         sr.Date >= fromDateParsed &&
-        //                         sr.Date <= toDateParsed);
-
-        //         // Filter by account if provided
-        //         if (accountId.HasValue && accountId.Value != Guid.Empty)
-        //         {
-        //             cashReturnsQuery = cashReturnsQuery.Where(sr => sr.AccountId == accountId.Value);
-        //         }
-
-        //         var cashReturns = await cashReturnsQuery
-        //             .Include(sr => sr.Account)
-        //             .Include(sr => sr.User)
-        //             .OrderByDescending(sr => sr.Date)
-        //             .ThenByDescending(sr => sr.BillNumber)
-        //             .ToListAsync();
-
-        //         _logger.LogInformation($"Found {cashReturns.Count} cash returns");
-
-        //         // Calculate totals
-        //         decimal totalCashSales = cashSales.Sum(sb => sb.TotalAmount);
-        //         decimal totalCashReturns = cashReturns.Sum(sr => sr.TotalAmount ?? 0);
-        //         decimal netCash = totalCashSales - totalCashReturns;
-
-        //         // Build transaction list
-        //         var transactions = new List<object>();
-
-        //         // Add cash sales
-        //         foreach (var sale in cashSales)
-        //         {
-        //             transactions.Add(new
-        //             {
-        //                 sale.Id,
-        //                 sale.BillNumber,
-        //                 sale.Date,
-        //                 sale.NepaliDate,
-        //                 sale.TransactionDate,
-        //                 sale.TransactionDateNepali,
-        //                 AccountName = sale.Account?.Name ?? sale.CashAccount ?? "Cash Sale",
-        //                 CashAccount = sale.CashAccount,
-        //                 Type = "Sale",
-        //                 Amount = sale.TotalAmount,
-        //                 PaymentMode = sale.PaymentMode,
-        //                 UserName = sale.User?.Name
-        //             });
-        //         }
-
-        //         // Add cash returns
-        //         foreach (var returnItem in cashReturns)
-        //         {
-        //             transactions.Add(new
-        //             {
-        //                 returnItem.Id,
-        //                 returnItem.BillNumber,
-        //                 returnItem.Date,
-        //                 returnItem.NepaliDate,
-        //                 returnItem.TransactionDate,
-        //                 returnItem.TransactionDateNepali,
-        //                 AccountName = returnItem.Account?.Name ?? returnItem.CashAccount ?? "Cash Return",
-        //                 CashAccount = returnItem.CashAccount,
-        //                 Type = "Return",
-        //                 Amount = -(returnItem.TotalAmount ?? 0), // Negative for returns
-        //                 PaymentMode = returnItem.PaymentMode,
-        //                 UserName = returnItem.User?.Name
-        //             });
-        //         }
-
-        //         // Sort by date descending
-        //         transactions = transactions
-        //             .OrderByDescending(t => ((dynamic)t).Date)
-        //             .ThenByDescending(t => ((dynamic)t).BillNumber)
-        //             .ToList();
-
-        //         var response = new
-        //         {
-        //             success = true,
-        //             data = new
-        //             {
-        //                 totalCashSales,
-        //                 totalCashReturns,
-        //                 netCash,
-        //                 transactions
-        //             }
-        //         };
-
-        //         return Ok(response);
-        //     }
-        //     catch (Exception ex)
-        //     {
-        //         _logger.LogError(ex, "Error getting cash transactions");
-        //         return StatusCode(500, new
-        //         {
-        //             success = false,
-        //             error = "Internal server error",
-        //             details = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development" ? ex.Message : null
-        //         });
-        //     }
-        // }
 
         [HttpGet("daily/sales-transactions")]
         public async Task<IActionResult> GetSalesTransactions(

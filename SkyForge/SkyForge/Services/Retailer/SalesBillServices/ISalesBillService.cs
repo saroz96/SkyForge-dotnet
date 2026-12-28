@@ -44,6 +44,9 @@ namespace SkyForge.Services.Retailer.SalesBillServices
 
         Task<SalesBillPrintDTO> GetSalesForPrintAsync(Guid id, Guid companyId, Guid userId, Guid fiscalYearId);
 
-        // Task<SalesVatReportDTO> GetSalesVatReportAsync(Guid companyId, Guid fiscalYearId, string? fromDate, string? toDate);
+        Task<SalesReportResponseDTO> GetSalesReportAsync(SalesReportRequestDTO request);
+
+        // Optional: CSV/Excel export hook
+        Task<byte[]> ExportSalesReportCsvAsync(SalesReportRequestDTO request);
     }
 }
