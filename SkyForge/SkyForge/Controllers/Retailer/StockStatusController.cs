@@ -141,7 +141,7 @@ namespace SkyForge.Controllers.Retailer
                 // Parse the fromDate and toDate parameters
                 DateTime fromDateTime;
                 DateTime toDateTime;
-                
+
                 if (!string.IsNullOrEmpty(fromDate) && !string.IsNullOrEmpty(toDate))
                 {
                     if (DateTime.TryParse(fromDate, out fromDateTime) && DateTime.TryParse(toDate, out toDateTime))
@@ -160,7 +160,7 @@ namespace SkyForge.Controllers.Retailer
                     // Default to current fiscal year dates
                     var currentFiscalYear = await _context.FiscalYears
                         .FirstOrDefaultAsync(f => f.Id == fiscalYearId && f.CompanyId == companyId);
-                    
+
                     if (currentFiscalYear != null)
                     {
                         if (isNepaliFormat)
@@ -232,6 +232,97 @@ namespace SkyForge.Controllers.Retailer
                 });
             }
         }
-    
+
+
+        [HttpGet("stock-status/by-company")]
+        public async Task<IActionResult> GetStockStatusByCompany(
+    [FromQuery] Guid companyId,
+    [FromQuery] Guid fiscalYearId,
+    [FromQuery] bool? showPurchaseValue = null,
+    [FromQuery] bool? showSalesValue = null,
+    [FromQuery] int page = 1,
+    [FromQuery] int limit = 10,
+    [FromQuery] string search = "",
+    [FromQuery] string? fromDate = null,
+    [FromQuery] string? toDate = null,
+    [FromQuery] string? vatFilter = null)
+        {
+            try
+            {
+                if (companyId == Guid.Empty || fiscalYearId == Guid.Empty)
+                    return BadRequest(new { success = false, error = "companyId and fiscalYearId are required" });
+
+                // Verify fiscal year belongs to the company
+                var fiscalYear = await _context.FiscalYears
+                    .FirstOrDefaultAsync(f => f.Id == fiscalYearId && f.CompanyId == companyId);
+                if (fiscalYear == null)
+                    return BadRequest(new { success = false, error = "Fiscal year not found for this company" });
+
+                var company = await _context.Companies.FirstOrDefaultAsync(c => c.Id == companyId);
+                if (company == null)
+                    return NotFound(new { success = false, error = "Company not found" });
+
+                // We need a User object for the service signature; fetch the current caller.
+                var userIdClaim = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+                    return Unauthorized(new { success = false, error = "Invalid user token" });
+
+                var user = await _context.Users
+                    .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
+                    .FirstOrDefaultAsync(u => u.Id == userId);
+                if (user == null)
+                    return Unauthorized(new { success = false, error = "User not found" });
+
+                string dateFormat = company.DateFormat?.ToString().ToLower() ?? "english";
+                bool isNepaliFormat = dateFormat == "nepali";
+
+                // Date handling (same rules as the main endpoint)
+                DateTime fromDateTime, toDateTime;
+                if (!string.IsNullOrEmpty(fromDate) && !string.IsNullOrEmpty(toDate)
+                    && DateTime.TryParse(fromDate, out fromDateTime)
+                    && DateTime.TryParse(toDate, out toDateTime))
+                {
+                    // use provided dates
+                }
+                else
+                {
+                    fromDateTime = fiscalYear.StartDate ?? DateTime.UtcNow.Date.AddMonths(-1);
+                    toDateTime = DateTime.UtcNow.Date;
+                }
+
+                var result = await _stockStatusService.GetStockStatusAsync(
+                    companyId,
+                    fiscalYearId,
+                    company,
+                    dateFormat,
+                    limit,
+                    Math.Max(page, 1),
+                    search,
+                    showPurchaseValue ?? false,
+                    showSalesValue ?? false,
+                    user,
+                    fromDateTime,
+                    toDateTime,
+                    vatFilter);
+
+                return Ok(new { success = true, data = result });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { success = false, error = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in GetStockStatusByCompany for Company={CompanyId}", companyId);
+                return StatusCode(500, new
+                {
+                    success = false,
+                    error = "Internal server error while fetching stock status",
+                    detail = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development"
+                             ? ex.Message : null
+                });
+            }
+        }
+
     }
 }

@@ -44,4 +44,19 @@ namespace SkyForge.Dto.RetailerDto
         public int Pages { get; set; }
         public int Total { get; set; }
     }
+
+
+    public class OwnerStockStatusRequestDTO
+    {
+        public Guid CompanyId { get; set; }
+        public Guid? FiscalYearId { get; set; }
+        public DateTime? FromDate { get; set; }
+        public DateTime? ToDate { get; set; }
+        public string? Search { get; set; }
+        public string? VatFilter { get; set; }         // "13" | "0" | null
+        public bool? ShowPurchaseValue { get; set; }
+        public bool? ShowSalesValue { get; set; }
+        public int Page { get; set; } = 1;
+        public int Limit { get; set; } = 10;
+    }
 }

@@ -134,6 +134,21 @@ const ClientDetails = () => {
     isImport: ''
   });
 
+  // ===== Stock status state =====
+  const [stockLoading, setStockLoading] = useState(false);
+  const [stockError, setStockError] = useState('');
+  const [stockData, setStockData] = useState(null);
+  const [stockFilters, setStockFilters] = useState({
+    fromDate: thirtyDaysAgoStr,
+    toDate: todayStr,
+    search: '',
+    vatFilter: 'all',
+    page: 1,
+    limit: 10,
+    showPurchaseValue: false,
+    showSalesValue: false
+  });
+
   // Fiscal year derived from client (active one)
   const activeFiscalYear = client?.fiscalYears?.find(fy => fy.isActive)
     || client?.fiscalYears?.[0];
@@ -302,12 +317,72 @@ const ClientDetails = () => {
     }
   };
 
+  const fetchStockStatus = async (overrideFilters) => {
+    const f = overrideFilters || stockFilters;
+
+    if (!client?.id) { showToast('Client not loaded yet', 'warning'); return; }
+    if (!activeFiscalYear?.id) { setStockError('No fiscal year found for this client.'); return; }
+
+    setStockLoading(true);
+    setStockError('');
+
+    try {
+      const params = {
+        companyId: client.id,
+        fiscalYearId: activeFiscalYear.id,
+        fromDate: f.fromDate,
+        toDate: f.toDate,
+        search: f.search || '',
+        vatFilter: f.vatFilter || 'all',
+        page: f.page,
+        limit: f.limit,
+        showPurchaseValue: f.showPurchaseValue,
+        showSalesValue: f.showSalesValue
+      };
+
+      // GET /api/retailer/stock-status/by-company?...
+      const response = await api.get('/api/retailer/stock-status/by-company', { params });
+
+      // Controller wraps in { success, data }
+      const body = response.data;
+      if (body?.success) {
+        setStockData(body.data);
+      } else {
+        setStockError(body?.error || 'Failed to load stock status.');
+        setStockData(null);
+      }
+    } catch (err) {
+      console.error('Error fetching stock status:', err);
+      setStockError(
+        err.response?.status === 401
+          ? 'Session expired. Please login again.'
+          : (err.response?.data?.error || err.response?.data?.message || 'Failed to load stock status.')
+      );
+      setStockData(null);
+    } finally {
+      setStockLoading(false);
+    }
+  };
+
+  // useEffect(() => {
+  //   if (activeTab === 'sales-report' && client && activeFiscalYear && !reportData && !reportLoading) {
+  //     fetchSalesReport();
+  //   }
+  //   if (activeTab === 'purchase-report' && client && activeFiscalYear && !purchaseReportData && !purchaseReportLoading) {
+  //     fetchPurchaseReport();
+  //   }
+  //   // eslint-disable-next-line react-hooks/exhaustive-deps
+  // }, [activeTab, client, activeFiscalYear?.id]);
+
   useEffect(() => {
     if (activeTab === 'sales-report' && client && activeFiscalYear && !reportData && !reportLoading) {
       fetchSalesReport();
     }
     if (activeTab === 'purchase-report' && client && activeFiscalYear && !purchaseReportData && !purchaseReportLoading) {
       fetchPurchaseReport();
+    }
+    if (activeTab === 'stock-status' && client && activeFiscalYear && !stockData && !stockLoading) {
+      fetchStockStatus();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, client, activeFiscalYear?.id]);
@@ -709,6 +784,42 @@ const ClientDetails = () => {
     showToast('Purchase report exported', 'success');
   };
 
+  const handleExportStockCsv = () => {
+    if (!stockData?.items?.length) { showToast('No data to export', 'warning'); return; }
+
+    const esc = (v) => v == null ? '' : `"${String(v).replace(/"/g, '""')}"`;
+    const headers = [
+      'Name', 'Code', 'Category', 'Unit', 'OpeningStock', 'TotalIn', 'TotalOut', 'Stock',
+      'AvgPuPrice', 'AvgPrice', 'MinStock', 'MaxStock',
+      ...(stockFilters.showPurchaseValue ? ['TotalStockValuePurchase'] : []),
+      ...(stockFilters.showSalesValue ? ['TotalStockValueSales'] : [])
+    ];
+    const lines = [headers.join(',')];
+    stockData.items.forEach(it => {
+      lines.push([
+        esc(it.name), esc(it.code), esc(it.category), esc(it.unit),
+        Number(it.openingStock || 0).toFixed(3),
+        Number(it.totalQtyIn || 0).toFixed(3),
+        Number(it.totalQtyOut || 0).toFixed(3),
+        Number(it.stock || 0).toFixed(3),
+        Number(it.avgPuPrice || 0).toFixed(2),
+        Number(it.avgPrice || 0).toFixed(2),
+        it.minStock ?? '',
+        it.maxStock ?? '',
+        ...(stockFilters.showPurchaseValue ? [Number(it.totalStockValuePurchase || 0).toFixed(2)] : []),
+        ...(stockFilters.showSalesValue ? [Number(it.totalStockValueSales || 0).toFixed(2)] : [])
+      ].join(','));
+    });
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `stock_status_${client.name}_${stockFilters.fromDate}_to_${stockFilters.toDate}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Stock status exported', 'success');
+  };
+
   const handlePrint = () => {
     const clientStatus = getClientStatus(client);
     const printWindow = window.open('', '_blank');
@@ -1010,6 +1121,12 @@ const ClientDetails = () => {
               </Nav.Link>
             </Nav.Item>
 
+            <Nav.Item>
+              <Nav.Link eventKey="stock-status" className="d-flex align-items-center gap-2">
+                <GraphUp size={16} />
+                Stock Status
+              </Nav.Link>
+            </Nav.Item>
           </Nav>
         </Card.Header>
 
@@ -1847,6 +1964,286 @@ const ClientDetails = () => {
               )}
             </Tab.Pane>
 
+            <Tab.Pane eventKey="stock-status" active={activeTab === 'stock-status'}>
+
+              {/* Filter bar */}
+              <Card className="border-0 shadow-sm mb-3">
+                <Card.Body>
+                  <Row className="g-3 align-items-end">
+                    <Col md={2}>
+                      <Form.Label className="fw-bold small text-muted mb-1">From</Form.Label>
+                      <Form.Control
+                        type="date"
+                        value={stockFilters.fromDate}
+                        max={stockFilters.toDate || undefined}
+                        onChange={(e) => setStockFilters(p => ({ ...p, fromDate: e.target.value, page: 1 }))}
+                      />
+                    </Col>
+                    <Col md={2}>
+                      <Form.Label className="fw-bold small text-muted mb-1">To</Form.Label>
+                      <Form.Control
+                        type="date"
+                        value={stockFilters.toDate}
+                        min={stockFilters.fromDate || undefined}
+                        onChange={(e) => setStockFilters(p => ({ ...p, toDate: e.target.value, page: 1 }))}
+                      />
+                    </Col>
+                    <Col md={3}>
+                      <Form.Label className="fw-bold small text-muted mb-1">Search</Form.Label>
+                      <Form.Control
+                        type="text"
+                        placeholder="Item name or code..."
+                        value={stockFilters.search}
+                        onChange={(e) => setStockFilters(p => ({ ...p, search: e.target.value, page: 1 }))}
+                      />
+                    </Col>
+                    <Col md={2}>
+                      <Form.Label className="fw-bold small text-muted mb-1">VAT</Form.Label>
+                      <Form.Select
+                        value={stockFilters.vatFilter}
+                        onChange={(e) => setStockFilters(p => ({ ...p, vatFilter: e.target.value, page: 1 }))}
+                      >
+                        <option value="all">All</option>
+                        <option value="13">13%</option>
+                        <option value="0">Exempt</option>
+                      </Form.Select>
+                    </Col>
+                    <Col md={3} className="d-flex gap-2 align-items-end">
+                      <Form.Check
+                        type="switch"
+                        id="showPurchaseValue"
+                        label="Purchase Value"
+                        checked={stockFilters.showPurchaseValue}
+                        onChange={(e) => setStockFilters(p => ({ ...p, showPurchaseValue: e.target.checked }))}
+                      />
+                      <Form.Check
+                        type="switch"
+                        id="showSalesValue"
+                        label="Sales Value"
+                        checked={stockFilters.showSalesValue}
+                        onChange={(e) => setStockFilters(p => ({ ...p, showSalesValue: e.target.checked }))}
+                      />
+                    </Col>
+                  </Row>
+
+                  <div className="mt-3 d-flex gap-2 align-items-center flex-wrap">
+                    <Button
+                      variant="primary"
+                      onClick={() => fetchStockStatus()}
+                      disabled={stockLoading || !activeFiscalYear}
+                    >
+                      {stockLoading
+                        ? <Spinner as="span" animation="border" size="sm" />
+                        : <><Search className="me-1" size={14} /> Apply</>}
+                    </Button>
+                    <Button
+                      variant="outline-secondary"
+                      onClick={() => {
+                        const f = { ...stockFilters, fromDate: thirtyDaysAgoStr, toDate: todayStr, page: 1 };
+                        setStockFilters(f); fetchStockStatus(f);
+                      }}
+                    >
+                      Reset Range
+                    </Button>
+                    <Button
+                      variant="outline-secondary"
+                      onClick={() => {
+                        const to = new Date().toISOString().split('T')[0];
+                        const from = new Date(); from.setDate(from.getDate() - 6);
+                        const f = { ...stockFilters, fromDate: from.toISOString().split('T')[0], toDate: to, page: 1 };
+                        setStockFilters(f); fetchStockStatus(f);
+                      }}
+                    >Last 7 days</Button>
+                    <Button
+                      variant="outline-secondary"
+                      onClick={() => {
+                        const to = new Date().toISOString().split('T')[0];
+                        const from = new Date(); from.setDate(from.getDate() - 29);
+                        const f = { ...stockFilters, fromDate: from.toISOString().split('T')[0], toDate: to, page: 1 };
+                        setStockFilters(f); fetchStockStatus(f);
+                      }}
+                    >Last 30 days</Button>
+
+                    {activeFiscalYear && (
+                      <span className="ms-auto small text-muted">
+                        Fiscal Year: <strong>{activeFiscalYear.name}</strong>
+                      </span>
+                    )}
+                  </div>
+                </Card.Body>
+              </Card>
+
+              {stockError && (
+                <Alert variant="danger" dismissible onClose={() => setStockError('')}>
+                  <ExclamationCircle className="me-2" size={16} /> {stockError}
+                </Alert>
+              )}
+
+              {!activeFiscalYear && (
+                <Alert variant="warning">
+                  <ExclamationCircle className="me-2" size={16} />
+                  No fiscal year configured for this client.
+                </Alert>
+              )}
+
+              {stockLoading && (
+                <div className="text-center py-5">
+                  <Spinner animation="border" variant="primary" />
+                  <p className="text-muted mt-2">Loading stock status...</p>
+                </div>
+              )}
+
+              {!stockLoading && stockData && (
+                <>
+                  {/* Summary cards */}
+                  <Row className="g-3 mb-3">
+                    <Col md={3} sm={6}>
+                      <Card className="border-0 shadow-sm h-100"><Card.Body>
+                        <div className="text-muted small">Total Items</div>
+                        <h3 className="mb-0">{stockData.pagination?.total ?? 0}</h3>
+                      </Card.Body></Card>
+                    </Col>
+                    <Col md={3} sm={6}>
+                      <Card className="border-0 shadow-sm h-100"><Card.Body>
+                        <div className="text-muted small">Current Stock (units)</div>
+                        <h3 className="mb-0 text-primary">
+                          {stockData.items
+                            ?.reduce((sum, it) => sum + Number(it.stock || 0), 0)
+                            .toLocaleString(undefined, { maximumFractionDigits: 3 }) ?? 0}
+                        </h3>
+                      </Card.Body></Card>
+                    </Col>
+                    <Col md={3} sm={6}>
+                      <Card className="border-0 shadow-sm h-100"><Card.Body>
+                        <div className="text-muted small">Stock Value (Purchase)</div>
+                        <h4 className="mb-0 text-success">
+                          {stockData.items
+                            ?.reduce((s, it) => s + Number(it.totalStockValuePurchase || 0), 0)
+                            .toLocaleString(undefined, { minimumFractionDigits: 2 }) ?? '0.00'}
+                        </h4>
+                      </Card.Body></Card>
+                    </Col>
+                    <Col md={3} sm={6}>
+                      <Card className="border-0 shadow-sm h-100"><Card.Body>
+                        <div className="text-muted small">Stock Value (Sales)</div>
+                        <h4 className="mb-0 text-warning">
+                          {stockData.items
+                            ?.reduce((s, it) => s + Number(it.totalStockValueSales || 0), 0)
+                            .toLocaleString(undefined, { minimumFractionDigits: 2 }) ?? '0.00'}
+                        </h4>
+                      </Card.Body></Card>
+                    </Col>
+                  </Row>
+
+                  {/* Table */}
+                  <Card className="border-0 shadow-sm">
+                    <Card.Header className="bg-white d-flex justify-content-between align-items-center">
+                      <strong>
+                        <FileText className="me-2" size={16} />
+                        Stock Items
+                      </strong>
+                      <div className="small text-muted">
+                        {stockData.fromDate && stockData.toDate && (
+                          <>From <strong>{formatDate(stockData.fromDate)}</strong> to <strong>{formatDate(stockData.toDate)}</strong></>
+                        )}
+                      </div>
+                    </Card.Header>
+                    <Card.Body className="p-0">
+                      {stockData.items?.length ? (
+                        <div style={{ maxHeight: '520px', overflowY: 'auto' }}>
+                          <Table responsive striped hover size="sm" className="mb-0">
+                            <thead className="table-light" style={{ position: 'sticky', top: 0, zIndex: 1 }}>
+                              <tr>
+                                <th>Item</th>
+                                <th>Code</th>
+                                <th>Category</th>
+                                <th>Unit</th>
+                                <th className="text-end">Opening</th>
+                                <th className="text-end">In</th>
+                                <th className="text-end">Out</th>
+                                <th className="text-end">Stock</th>
+                                <th className="text-end">Avg P.Price</th>
+                                {stockFilters.showPurchaseValue && <th className="text-end">Purchase Value</th>}
+                                {stockFilters.showSalesValue && <th className="text-end">Sales Value</th>}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {stockData.items.map(it => {
+                                const low = it.minStock != null && it.stock < it.minStock;
+                                return (
+                                  <tr key={it.id}>
+                                    <td><strong>{it.name}</strong></td>
+                                    <td>{it.code || '—'}</td>
+                                    <td>{it.category || <span className="text-muted">—</span>}</td>
+                                    <td>{it.unit || <span className="text-muted">—</span>}</td>
+                                    <td className="text-end">{Number(it.openingStock).toFixed(3)}</td>
+                                    <td className="text-end text-success">{Number(it.totalQtyIn).toFixed(3)}</td>
+                                    <td className="text-end text-danger">{Number(it.totalQtyOut).toFixed(3)}</td>
+                                    <td className="text-end fw-bold">
+                                      <span className={low ? 'text-danger' : ''}>
+                                        {Number(it.stock).toFixed(3)}
+                                      </span>
+                                      {low && <Badge bg="danger" className="ms-1">Low</Badge>}
+                                    </td>
+                                    <td className="text-end">{Number(it.avgPuPrice).toFixed(2)}</td>
+                                    {stockFilters.showPurchaseValue && (
+                                      <td className="text-end">{Number(it.totalStockValuePurchase).toFixed(2)}</td>
+                                    )}
+                                    {stockFilters.showSalesValue && (
+                                      <td className="text-end">{Number(it.totalStockValueSales).toFixed(2)}</td>
+                                    )}
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </Table>
+                        </div>
+                      ) : (
+                        <div className="text-center py-5 text-muted">
+                          <FileText size={40} className="mb-2" />
+                          <p className="mb-0">No stock items found for the selected filters.</p>
+                        </div>
+                      )}
+                    </Card.Body>
+                  </Card>
+
+                  {/* Pagination */}
+                  {stockData.pagination && stockData.pagination.pages > 1 && (
+                    <div className="d-flex justify-content-between align-items-center mt-3">
+                      <span className="small text-muted">
+                        Page <strong>{stockData.pagination.current}</strong> of{' '}
+                        <strong>{stockData.pagination.pages}</strong>
+                      </span>
+                      <div className="d-flex gap-2">
+                        <Button
+                          size="sm" variant="outline-secondary"
+                          disabled={stockData.pagination.current <= 1 || stockLoading}
+                          onClick={() => {
+                            const f = { ...stockFilters, page: stockData.pagination.current - 1 };
+                            setStockFilters(f); fetchStockStatus(f);
+                          }}
+                        >Previous</Button>
+                        <Button
+                          size="sm" variant="outline-secondary"
+                          disabled={stockData.pagination.current >= stockData.pagination.pages || stockLoading}
+                          onClick={() => {
+                            const f = { ...stockFilters, page: stockData.pagination.current + 1 };
+                            setStockFilters(f); fetchStockStatus(f);
+                          }}
+                        >Next</Button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {!stockLoading && !stockData && !stockError && activeFiscalYear && (
+                <div className="text-center py-5 text-muted">
+                  <GraphUp size={40} className="mb-2" />
+                  <p className="mb-0">Select a date range and click <strong>Apply</strong>.</p>
+                </div>
+              )}
+            </Tab.Pane>
           </Tab.Content>
         </Card.Body>
       </Card>
