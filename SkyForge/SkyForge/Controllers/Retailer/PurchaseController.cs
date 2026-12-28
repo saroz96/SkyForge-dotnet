@@ -2047,6 +2047,32 @@ namespace SkyForge.Controllers.Retailer
             }
         }
 
+        [HttpPost("report/purchases")]
+        public async Task<IActionResult> GetPurchaseReport([FromBody] PurchaseReportRequestDTO request)
+        {
+            try
+            {
+                var result = await _purchaseService.GetPurchaseReportAsync(request);
+                return Ok(result);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Purchase report failed");
+                return StatusCode(500, new { message = "Failed to generate purchase report" });
+            }
+        }
+
+        [HttpPost("report/purchases/export")]
+        public async Task<IActionResult> ExportPurchaseReport([FromBody] PurchaseReportRequestDTO request)
+        {
+            var bytes = await _purchaseService.ExportPurchaseReportCsvAsync(request);
+            var fileName = $"purchase-report-{request.FromDate:yyyyMMdd}-to-{request.ToDate:yyyyMMdd}.csv";
+            return File(bytes, "text/csv", fileName);
+        }
 
         [HttpGet("purchase-vat-report")]
         public async Task<IActionResult> GetPurchaseVatReport([FromQuery] string? fromDate = null, [FromQuery] string? toDate = null)

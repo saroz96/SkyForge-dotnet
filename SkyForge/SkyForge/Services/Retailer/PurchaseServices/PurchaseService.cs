@@ -196,6 +196,153 @@ namespace SkyForge.Services.Retailer.PurchaseServices
             }
         }
 
+        public async Task<PurchaseReportResponseDTO> GetPurchaseReportAsync(PurchaseReportRequestDTO request)
+        {
+            if (request == null) throw new ArgumentNullException(nameof(request));
+            if (request.CompanyId == Guid.Empty)
+                throw new ArgumentException("CompanyId is required");
+            if (request.ToDate < request.FromDate)
+                throw new ArgumentException("ToDate must be greater than or equal to FromDate");
+
+            // Inclusive full-day range
+            var from = request.FromDate.Date;
+            var to = request.ToDate.Date.AddDays(1).AddTicks(-1);
+
+            _logger.LogInformation(
+                "GetPurchaseReportAsync: Company={CompanyId}, FY={FiscalYearId}, Range={From:yyyy-MM-dd}..{To:yyyy-MM-dd}",
+                request.CompanyId, request.FiscalYearId, from, to);
+
+            // Base query — uses Date (AD), consistent with GetPurchaseRegisterAsync
+            var query = _context.PurchaseBills
+                .AsNoTracking()
+                .Where(pb => pb.CompanyId == request.CompanyId
+                          && pb.FiscalYearId == request.FiscalYearId
+                          && pb.Date >= from
+                          && pb.Date <= to);
+
+            if (!string.IsNullOrWhiteSpace(request.PaymentMode))
+            {
+                var mode = request.PaymentMode.Trim().ToLower();
+                query = query.Where(pb => pb.PaymentMode != null &&
+                                          pb.PaymentMode.ToLower() == mode);
+            }
+
+            if (request.IsVatExempt.HasValue)
+                query = query.Where(pb => pb.IsVatExempt == request.IsVatExempt.Value);
+
+            if (request.IsImport.HasValue)
+                query = query.Where(pb => pb.IsImport == request.IsImport.Value);
+
+            // Project directly to row DTO (nullable decimals on PurchaseBill → coalesce)
+            var rows = await query
+                .OrderByDescending(pb => pb.Date)
+                .ThenByDescending(pb => pb.BillNumber)
+                .Select(pb => new PurchaseReportRowDTO
+                {
+                    BillId = pb.Id,
+                    BillNumber = pb.BillNumber,
+                    PartyBillNumber = pb.PartyBillNumber,
+                    Date = pb.Date,
+                    TransactionDate = pb.TransactionDate,
+                    NepaliDate = pb.NepaliDate,
+                    PaymentMode = pb.PaymentMode,
+                    AccountName = pb.Account != null ? pb.Account.Name : null,
+                    SubTotal = pb.SubTotal ?? 0,
+                    NonVatPurchase = pb.NonVatPurchase ?? 0,
+                    TaxableAmount = pb.TaxableAmount ?? 0,
+                    TotalCcAmount = pb.TotalCcAmount ?? 0,
+                    DiscountAmount = pb.DiscountAmount ?? 0,
+                    VatAmount = pb.VatAmount ?? 0,
+                    RoundOffAmount = pb.RoundOffAmount ?? 0,
+                    TotalAmount = pb.TotalAmount ?? 0,
+                    IsVatExempt = pb.IsVatExempt,
+                    IsImport = pb.IsImport,
+                    ImportCountry = pb.ImportCountry,
+                    CifValue = pb.CifValue,
+                    ItemCount = pb.Items.Count,
+                    CreatedBy = pb.User != null ? pb.User.Name : null   // adjust if User uses UserName
+                })
+                .ToListAsync();
+
+            var summary = new PurchaseReportSummaryDTO
+            {
+                BillCount = rows.Count,
+                TotalSubTotal = rows.Sum(r => r.SubTotal),
+                TotalNonVatPurchase = rows.Sum(r => r.NonVatPurchase),
+                TotalTaxableAmount = rows.Sum(r => r.TaxableAmount),
+                TotalCcAmount = rows.Sum(r => r.TotalCcAmount),
+                TotalDiscount = rows.Sum(r => r.DiscountAmount),
+                TotalVatAmount = rows.Sum(r => r.VatAmount),
+                TotalRoundOff = rows.Sum(r => r.RoundOffAmount),
+                GrandTotal = rows.Sum(r => r.TotalAmount),
+                CashPurchaseTotal = rows.Where(r => r.PaymentMode?.ToLower() == "cash").Sum(r => r.TotalAmount),
+                CreditPurchaseTotal = rows.Where(r => r.PaymentMode?.ToLower() == "credit").Sum(r => r.TotalAmount),
+                ImportTotal = rows.Where(r => r.IsImport).Sum(r => r.TotalAmount),
+                LocalTotal = rows.Where(r => !r.IsImport).Sum(r => r.TotalAmount)
+            };
+
+            var daily = rows
+                .GroupBy(r => r.Date.Date)
+                .Select(g => new PurchaseDailyBreakdownDTO
+                {
+                    Date = g.Key,
+                    BillCount = g.Count(),
+                    TotalAmount = g.Sum(x => x.TotalAmount),
+                    VatAmount = g.Sum(x => x.VatAmount)
+                })
+                .OrderBy(x => x.Date)
+                .ToList();
+
+            return new PurchaseReportResponseDTO
+            {
+                Filter = request,
+                Summary = summary,
+                Rows = rows,
+                DailyBreakdown = daily
+            };
+        }
+
+        public async Task<byte[]> ExportPurchaseReportCsvAsync(PurchaseReportRequestDTO request)
+        {
+            var report = await GetPurchaseReportAsync(request);
+
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("BillNumber,PartyBillNumber,Date,PaymentMode,Account,SubTotal,NonVatPurchase,TaxableAmount,CCAmount,Discount,VatAmount,RoundOff,TotalAmount,IsVatExempt,IsImport,ImportCountry,CifValue,ItemCount,CreatedBy");
+
+            foreach (var r in report.Rows)
+            {
+                sb.AppendLine(string.Join(",",
+                    Esc(r.BillNumber),
+                    Esc(r.PartyBillNumber),
+                    r.Date.ToString("yyyy-MM-dd"),
+                    Esc(r.PaymentMode),
+                    Esc(r.AccountName),
+                    r.SubTotal.ToString("0.00"),
+                    r.NonVatPurchase.ToString("0.00"),
+                    r.TaxableAmount.ToString("0.00"),
+                    r.TotalCcAmount.ToString("0.00"),
+                    r.DiscountAmount.ToString("0.00"),
+                    r.VatAmount.ToString("0.00"),
+                    r.RoundOffAmount.ToString("0.00"),
+                    r.TotalAmount.ToString("0.00"),
+                    r.IsVatExempt ? "Yes" : "No",
+                    r.IsImport ? "Yes" : "No",
+                    Esc(r.ImportCountry),
+                    r.CifValue.HasValue ? r.CifValue.Value.ToString("0.00") : "",
+                    r.ItemCount,
+                    Esc(r.CreatedBy)));
+            }
+
+            var s = report.Summary;
+            sb.AppendLine();
+            sb.AppendLine($"Summary,,{s.BillCount} bills,,,,,,,,,{s.TotalSubTotal:0.00},,,{s.TotalVatAmount:0.00},{s.TotalRoundOff:0.00},{s.GrandTotal:0.00}");
+
+            return System.Text.Encoding.UTF8.GetBytes(sb.ToString());
+
+            static string Esc(string? v) =>
+                string.IsNullOrEmpty(v) ? "" : $"\"{v.Replace("\"", "\"\"")}\"";
+        }
+
         public async Task<PurchaseBill> CreatePurchaseBillAsync(CreatePurchaseBillDTO dto, Guid userId, Guid companyId, Guid fiscalYearId)
         {
             using var transaction = await _context.Database.BeginTransactionAsync();
@@ -2463,7 +2610,7 @@ namespace SkyForge.Services.Retailer.PurchaseServices
             return MapToResponseDTO(purchaseBill, company ?? "English");
         }
 
-               public async Task<IEnumerable<PurchaseBillResponseDTO>> GetImportPurchaseBillsAsync(Guid companyId, DateTime? fromDate = null, DateTime? toDate = null)
+        public async Task<IEnumerable<PurchaseBillResponseDTO>> GetImportPurchaseBillsAsync(Guid companyId, DateTime? fromDate = null, DateTime? toDate = null)
         {
             var query = _context.PurchaseBills
                 .Include(pb => pb.Company)
@@ -2491,7 +2638,7 @@ namespace SkyForge.Services.Retailer.PurchaseServices
 
             return purchaseBills.Select(bill => MapToResponseDTO(bill, companyDateFormat)).ToList();
         }
-       
+
 
         public async Task<IEnumerable<PurchaseBillResponseDTO>> GetPurchaseBillsAsync(Guid companyId, DateTime? fromDate = null, DateTime? toDate = null)
         {
@@ -2521,7 +2668,7 @@ namespace SkyForge.Services.Retailer.PurchaseServices
 
             return purchaseBills.Select(bill => MapToResponseDTO(bill, companyDateFormat)).ToList();
         }
-       
+
         public async Task<PurchaseBill> UpdatePurchaseBillAsync(Guid id, UpdatePurchaseBillDTO dto, Guid companyId, Guid fiscalYearId, Guid userId)
         {
             using var transaction = await _context.Database.BeginTransactionAsync();
