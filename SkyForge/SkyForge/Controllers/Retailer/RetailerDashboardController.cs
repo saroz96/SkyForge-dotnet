@@ -109,6 +109,46 @@ namespace SkyForge.Controllers.Retailer
             }
         }
 
+
+        // [HttpGet("retailerDashboard/sales-vs-purchase-trend")]
+        // public async Task<IActionResult> GetSalesVsPurchaseTrend(
+        //     [FromQuery] Guid companyId,
+        //     [FromQuery] string? fiscalYearJson)
+        // {
+        //     try
+        //     {
+        //         FiscalYearInfo? fiscalYear = null;
+        //         if (!string.IsNullOrEmpty(fiscalYearJson))
+        //         {
+        //             try { fiscalYear = JsonSerializer.Deserialize<FiscalYearInfo>(fiscalYearJson); }
+        //             catch (JsonException ex) { _logger.LogWarning(ex, "Bad fiscal year JSON"); }
+        //         }
+
+        //         DateTime startDate, endDate;
+        //         if (fiscalYear != null && fiscalYear.StartDate != default)
+        //         {
+        //             startDate = fiscalYear.StartDate;
+        //             endDate = DateTime.Now <= fiscalYear.EndDate ? DateTime.Now : fiscalYear.EndDate;
+        //         }
+        //         else
+        //         {
+        //             endDate = DateTime.Now;
+        //             startDate = endDate.AddYears(-1);
+        //         }
+
+        //         // ✅ Pass exactly 3 parameters
+        //         var trend = await _dashboardService.GetSalesVsPurchaseTrendAsync(
+        //             companyId, startDate, endDate);
+
+        //         return Ok(new { success = true, data = trend });
+        //     }
+        //     catch (Exception ex)
+        //     {
+        //         _logger.LogError(ex, "Error getting sales vs purchase trend for company {CompanyId}", companyId);
+        //         return StatusCode(500, new { success = false, error = ex.Message });
+        //     }
+        // }
+
         [HttpGet("retailerDashboard/sales-vs-purchase-trend")]
         public async Task<IActionResult> GetSalesVsPurchaseTrend(
             [FromQuery] Guid companyId,
@@ -116,6 +156,10 @@ namespace SkyForge.Controllers.Retailer
         {
             try
             {
+                // 1. Resolve fiscal year (Id + dates)
+                Guid fiscalYearId = Guid.Empty;
+                DateTime startDate, endDate;
+
                 FiscalYearInfo? fiscalYear = null;
                 if (!string.IsNullOrEmpty(fiscalYearJson))
                 {
@@ -123,7 +167,19 @@ namespace SkyForge.Controllers.Retailer
                     catch (JsonException ex) { _logger.LogWarning(ex, "Bad fiscal year JSON"); }
                 }
 
-                DateTime startDate, endDate;
+                if (fiscalYear != null && Guid.TryParse(fiscalYear.Id, out var parsedId))
+                {
+                    fiscalYearId = parsedId;
+                }
+
+                // 2. Fallback: get active fiscal year from DB if Id missing/invalid
+                if (fiscalYearId == Guid.Empty)
+                {
+                    var activeFy = await _dashboardService.GetActiveFiscalYearIdAsync(companyId);
+                    fiscalYearId = activeFy;
+                }
+
+                // 3. Date range
                 if (fiscalYear != null && fiscalYear.StartDate != default)
                 {
                     startDate = fiscalYear.StartDate;
@@ -135,9 +191,8 @@ namespace SkyForge.Controllers.Retailer
                     startDate = endDate.AddYears(-1);
                 }
 
-                // ✅ Pass exactly 3 parameters
                 var trend = await _dashboardService.GetSalesVsPurchaseTrendAsync(
-                    companyId, startDate, endDate, fiscalYear);
+                    companyId, fiscalYearId, startDate, endDate);
 
                 return Ok(new { success = true, data = trend });
             }
@@ -147,7 +202,6 @@ namespace SkyForge.Controllers.Retailer
                 return StatusCode(500, new { success = false, error = ex.Message });
             }
         }
-
         [HttpGet("retailerDashboard/topitems")]
         public async Task<IActionResult> GetTopItems(
             [FromQuery] Guid companyId,

@@ -16,10 +16,12 @@ namespace SkyForge.Services.Retailer.RetailerDashboardServices
 
         Task<TrendChartData> GetSalesVsPurchaseTrendAsync(
             Guid companyId,
+            Guid fiscalYearId,
             DateTime startDate,
-            DateTime endDate,
-            FiscalYearInfo? fiscalYear = null);
+            DateTime endDate);
             
+        Task<Guid> GetActiveFiscalYearIdAsync(Guid companyId);
+        
         Task<List<TopItemDto>> GetTopItemsByRevenueAsync(Guid companyId, DateTime startDate, DateTime endDate, int topCount = 10);
         Task<List<TopItemDto>> GetTopItemsByFrequencyAsync(Guid companyId, DateTime startDate, DateTime endDate, int topCount = 10);
         Task<List<TopAccountDto>> GetTopCustomersByPurchaseAsync(Guid companyId, DateTime startDate, DateTime endDate, int topCount = 10);
