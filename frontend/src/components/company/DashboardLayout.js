@@ -26,6 +26,10 @@ const DashboardLayout = ({ children, user, isAdminOrSupervisor }) => {
         <Navbar.Toggle aria-controls="basic-navbar-nav" />
         <Navbar.Collapse id="basic-navbar-nav" className="justify-content-end">
           <Nav>
+              <Nav.Link as={Link} to="/attendance">
+                <i className="fas fa-plus-circle me-1"></i>Attendance
+              </Nav.Link>
+
             {/* 👇 NEW: Approved Devices link — visible to admins */}
             {isAnyAdmin && (
               <Nav.Link as={Link} to="/company/approved-devices">

@@ -1325,7 +1325,7 @@ const DashboardV1 = () => {
     return (
         <div style={styles.container}>
             {/* ✅ Sidebar — full height, sits on the LEFT of everything */}
-            <RetailerSidebar currentUser={currentUser} />
+            {/* <RetailerSidebar currentUser={currentUser} /> */}
 
             {/* ✅ Right side — header + content stacked vertically */}
             <div style={styles.rightSide}>
