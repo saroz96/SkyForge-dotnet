@@ -191,3 +191,55 @@
   .ei-field--search { width: 130px; }
   .ei-field--select { width: 80px; }
 }
+
+/* ---------- Pagination ---------- */
+.ei-pagination {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ei-page-btn {
+  height: 22px;
+  padding: 0 0.45rem;
+  border: 1px solid var(--sb-border-strong);
+  background: #ffffff;
+  color: var(--sb-text);
+  border-radius: 4px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.ei-page-btn:hover:not(:disabled) {
+  background: var(--sb-primary-soft);
+  border-color: var(--sb-primary-light);
+  color: var(--sb-primary-light);
+}
+
+.ei-page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ei-page-info {
+  font-size: 0.66rem;
+  color: var(--sb-muted);
+}
+
+.ei-page-info strong {
+  color: var(--sb-text);
+}
+
+
+
+/* Responsive: wrap legend on narrow screens */
+@media (max-width: 1200px) {
+  .ei-legend {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+    padding-top: 0.15rem;
+  }
+}
