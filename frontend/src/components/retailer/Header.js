@@ -667,6 +667,13 @@ const Header = () => {
                 {(finalUser?.role === 'ADMINISTRATOR' || finalUser?.role === 'Supervisor' || finalUser?.role === 'Purchase' ||
                   finalUser?.isAdmin || finalUser?.menuPermissions?.get('reorderLevel')) && (
                     <li className="menu-item">
+                      <Link to="/retailer/expiry-items">Check Expiry Items</Link>
+                    </li>
+                  )}
+
+                {(finalUser?.role === 'ADMINISTRATOR' || finalUser?.role === 'Supervisor' || finalUser?.role === 'Purchase' ||
+                  finalUser?.isAdmin || finalUser?.menuPermissions?.get('reorderLevel')) && (
+                    <li className="menu-item">
                       <Link to="/retailer/items/reorder">Re Order Level</Link>
                     </li>
                   )}
