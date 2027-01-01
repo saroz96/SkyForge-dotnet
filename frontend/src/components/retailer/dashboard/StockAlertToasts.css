@@ -1,0 +1,213 @@
+/* ============================================================
+   Stock Alert Toasts
+   ============================================================ */
+
+.sat-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 9999;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column-reverse; /* stack upward if multiple */
+    align-items: flex-end;
+    gap: 12px;
+    max-width: 380px;
+}
+
+.sat-toast {
+    pointer-events: auto;
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 360px;
+    padding: 14px 14px 16px 14px;
+    background: #ffffff;
+    border-radius: 12px;
+    border-left: 4px solid #f59e0b;
+    box-shadow:
+        0 10px 25px -5px rgba(0, 0, 0, 0.15),
+        0 8px 10px -6px rgba(0, 0, 0, 0.08);
+    cursor: pointer;
+    overflow: hidden;
+    animation: sat-slide-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sat-toast:hover {
+    transform: translateX(-2px);
+    box-shadow:
+        0 14px 30px -5px rgba(0, 0, 0, 0.18),
+        0 10px 14px -6px rgba(0, 0, 0, 0.10);
+}
+
+.sat-toast--warning {
+    border-left-color: #f59e0b;
+}
+.sat-toast--warning .sat-toast__icon {
+    background: #fef3c7;
+    color: #d97706;
+}
+
+.sat-toast--danger {
+    border-left-color: #dc2626;
+}
+.sat-toast--danger .sat-toast__icon {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.sat-toast__icon {
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+}
+
+.sat-toast__body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sat-toast__label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #64748b;
+}
+
+.sat-toast__title {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #0f172a;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sat-toast__detail {
+    font-size: 0.78rem;
+    color: #475569;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.sat-toast__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.sat-toast__qty {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: #64748b;
+}
+
+.sat-toast__value {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #0f172a;
+    padding: 2px 8px;
+    background: #f1f5f9;
+    border-radius: 6px;
+    margin-left: auto;
+}
+
+.sat-toast--danger .sat-toast__value {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+.sat-toast--warning .sat-toast__value {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.sat-toast__close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 22px;
+    height: 22px;
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 0.75rem;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.sat-toast:hover .sat-toast__close {
+    opacity: 1;
+}
+
+.sat-toast__close:hover {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.sat-toast__progress {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    width: 100%;
+    background: linear-gradient(90deg, #f59e0b, #fbbf24);
+    transform-origin: left center;
+    animation: sat-progress linear forwards;
+}
+
+.sat-toast--danger .sat-toast__progress {
+    background: linear-gradient(90deg, #dc2626, #f87171);
+}
+
+@keyframes sat-slide-in {
+    from {
+        opacity: 0;
+        transform: translateX(30px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+}
+
+@keyframes sat-progress {
+    from { transform: scaleX(1); }
+    to   { transform: scaleX(0); }
+}
+
+@media (max-width: 576px) {
+    .sat-container {
+        right: 12px;
+        left: 12px;
+        bottom: 16px;
+        max-width: none;
+    }
+    .sat-toast {
+        width: 100%;
+    }
+}
