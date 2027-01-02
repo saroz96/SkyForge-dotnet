@@ -283,7 +283,7 @@ const AddSales = () => {
     const [hasMoreAccountResults, setHasMoreAccountResults] = useState(false);
     const [totalAccounts, setTotalAccounts] = useState(0);
     const [accountSearchQuery, setAccountSearchQuery] = useState('');
-        const debouncedAccountSearchQuery = useDebounce(accountSearchQuery, 50);
+    const debouncedAccountSearchQuery = useDebounce(accountSearchQuery, 50);
 
     const [accountLastSearchQuery, setAccountLastSearchQuery] = useState('');
     const [accountShouldShowLastSearchResults, setAccountShouldShowLastSearchResults] = useState(false);
@@ -3269,10 +3269,19 @@ const AddSales = () => {
         }
     }, [items]);
 
+    // const loadMoreAccounts = () => {
+    //     if (!isAccountSearching) {
+    //         fetchAccountsFromBackend(accountSearchQuery, accountSearchPage + 1);
+    //     }
+    // };
+
     const loadMoreAccounts = () => {
-        if (!isAccountSearching) {
-            fetchAccountsFromBackend(accountSearchQuery, accountSearchPage + 1);
-        }
+        if (isAccountSearching || !hasMoreAccountResults) return;
+        const term =
+            accountSearchQuery.trim() !== ''
+                ? accountSearchQuery
+                : accountLastSearchQuery;
+        fetchAccountsFromBackend(term, accountSearchPage + 1);
     };
 
     const loadMoreSearchItems = () => {

@@ -3129,11 +3129,20 @@ const AddSalesOpen = () => {
         }
     }, [items]);
 
+    // const loadMoreAccounts = () => {
+    //     if (!isAccountSearching) {
+    //         fetchAccountsFromBackend(accountSearchQuery, accountSearchPage + 1);
+    //     }
+    // };
+
     const loadMoreAccounts = () => {
-        if (!isAccountSearching) {
-            fetchAccountsFromBackend(accountSearchQuery, accountSearchPage + 1);
-        }
-    };
+    if (isAccountSearching || !hasMoreAccountResults) return;
+    const term =
+        accountSearchQuery.trim() !== ''
+            ? accountSearchQuery
+            : accountLastSearchQuery;
+    fetchAccountsFromBackend(term, accountSearchPage + 1);
+};
 
     const loadMoreSearchItems = () => {
         if (!isSearching) {
