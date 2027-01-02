@@ -236,6 +236,7 @@ const AddSales = () => {
     const [showProductModal, setShowProductModal] = useState(false);
     const currentNepaliDate = new NepaliDate().format('YYYY-MM-DD');
     const itemsTableRef = useRef(null);
+    const accountAbortRef = useRef(null);
     const [notification, setNotification] = useState({
         show: false,
         message: '',
@@ -282,6 +283,8 @@ const AddSales = () => {
     const [hasMoreAccountResults, setHasMoreAccountResults] = useState(false);
     const [totalAccounts, setTotalAccounts] = useState(0);
     const [accountSearchQuery, setAccountSearchQuery] = useState('');
+        const debouncedAccountSearchQuery = useDebounce(accountSearchQuery, 50);
+
     const [accountLastSearchQuery, setAccountLastSearchQuery] = useState('');
     const [accountShouldShowLastSearchResults, setAccountShouldShowLastSearchResults] = useState(false);
 
@@ -872,28 +875,127 @@ const AddSales = () => {
         }
     }, [debouncedHeaderSearchQuery, formData.isVatExempt, showHeaderItemModal, headerShouldShowLastSearchResults, headerLastSearchQuery]);
 
-    useEffect(() => {
-        if (showAccountModal) {
-            setAccountSearchQuery('');
-            setAccountSearchPage(1);
+    // useEffect(() => {
+    //     if (showAccountModal) {
+    //         setAccountSearchQuery('');
+    //         setAccountSearchPage(1);
 
-            if (accountShouldShowLastSearchResults && accountLastSearchQuery.trim() !== '') {
-                fetchAccountsFromBackend(accountLastSearchQuery, 1);
-            } else {
-                fetchAccountsFromBackend('', 1);
-            }
-        }
-    }, [showAccountModal]);
+    //         if (accountShouldShowLastSearchResults && accountLastSearchQuery.trim() !== '') {
+    //             fetchAccountsFromBackend(accountLastSearchQuery, 1);
+    //         } else {
+    //             fetchAccountsFromBackend('', 1);
+    //         }
+    //     }
+    // }, [showAccountModal]);
 
     // Refetch accounts when payment mode changes
+    // useEffect(() => {
+    //     if (showAccountModal) {
+    //         fetchAccountsFromBackend(accountSearchQuery, 1);
+    //     }
+    // }, [formData.paymentMode]); // Add this dependency
+
+    // Debounced account search — mirrors the item search pattern
     useEffect(() => {
-        if (showAccountModal) {
-            fetchAccountsFromBackend(accountSearchQuery, 1);
-        }
-    }, [formData.paymentMode]); // Add this dependency
+        if (!showAccountModal) return;
+
+        const searchTerm =
+            accountSearchQuery.trim() !== ''
+                ? accountSearchQuery
+                : accountShouldShowLastSearchResults && accountLastSearchQuery.trim() !== ''
+                    ? accountLastSearchQuery
+                    : '';
+
+        setAccountSearchPage(1);
+        fetchAccountsFromBackend(searchTerm, 1);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [debouncedAccountSearchQuery, showAccountModal, formData.paymentMode, accountShouldShowLastSearchResults, accountLastSearchQuery]);
 
     // Functions
+    // const fetchAccountsFromBackend = async (searchTerm = '', page = 1) => {
+    //     try {
+    //         setIsAccountSearching(true);
+
+    //         const response = await api.get('/api/retailer/accounts/search', {
+    //             params: {
+    //                 search: searchTerm,
+    //                 page: page,
+    //                 limit: searchTerm.trim() ? 15 : 25,
+    //                 paymentMode: formData.paymentMode
+    //             }
+    //         });
+
+    //         if (response.data.success) {
+    //             if (page === 1) {
+    //                 setAccountSearchResults(response.data.accounts);
+    //                 setAccounts(response.data.accounts);
+    //             } else {
+    //                 setAccountSearchResults(prev => [...prev, ...response.data.accounts]);
+    //                 setAccounts(prev => [...prev, ...response.data.accounts]);
+    //             }
+    //             setHasMoreAccountResults(response.data.pagination.hasNextPage);
+    //             setTotalAccounts(response.data.pagination.totalAccounts);
+    //             setAccountSearchPage(page);
+
+    //             if (searchTerm.trim() !== '') {
+    //                 setAccountLastSearchQuery(searchTerm);
+    //                 setAccountShouldShowLastSearchResults(true);
+    //             }
+
+    //             // === NEW: Check if we found Cash in Hand account ===
+    //             if (formData.paymentMode === 'cash') {
+    //                 const cashInHandAccount = response.data.accounts.find(account =>
+    //                     account.name.toLowerCase().includes('cash in hand') ||
+    //                     account.name.toLowerCase().includes('cash')
+    //                 );
+
+    //                 if (cashInHandAccount) {
+    //                     setCashInHandAccountId(cashInHandAccount.id);
+    //                     console.log('Cash in Hand account ID found via search:', cashInHandAccount.id);
+    //                 } else {
+    //                     // If not found in this page, try searching specifically for it
+    //                     try {
+    //                         const specificSearch = await api.get('/api/retailer/accounts/search', {
+    //                             params: {
+    //                                 search: 'Cash in Hand',
+    //                                 page: 1,
+    //                                 limit: 1,
+    //                                 paymentMode: 'cash'
+    //                             }
+    //                         });
+
+    //                         if (specificSearch.data.success && specificSearch.data.accounts.length > 0) {
+    //                             const cashAccount = specificSearch.data.accounts[0];
+    //                             setCashInHandAccountId(cashAccount.id);
+    //                             console.log('Cash in Hand account ID found via specific search:', cashAccount.id);
+    //                         }
+    //                     } catch (searchError) {
+    //                         console.error('Error searching for Cash in Hand account:', searchError);
+    //                     }
+    //                 }
+    //             }
+    //             // === END NEW ===
+    //         }
+    //     } catch (error) {
+    //         console.error('Error fetching accounts:', error);
+    //         setNotification({
+    //             show: true,
+    //             message: 'Error loading accounts',
+    //             type: 'error'
+    //         });
+    //     } finally {
+    //         setIsAccountSearching(false);
+    //     }
+    // };
+
     const fetchAccountsFromBackend = async (searchTerm = '', page = 1) => {
+        // Cancel any previous in-flight account request
+        if (accountAbortRef.current) {
+            accountAbortRef.current.abort();
+        }
+        const controller = new AbortController();
+        accountAbortRef.current = controller;
+
         try {
             setIsAccountSearching(true);
 
@@ -903,8 +1005,12 @@ const AddSales = () => {
                     page: page,
                     limit: searchTerm.trim() ? 15 : 25,
                     paymentMode: formData.paymentMode
-                }
+                },
+                signal: controller.signal
             });
+
+            // Ignore if this request was superseded
+            if (controller.signal.aborted) return;
 
             if (response.data.success) {
                 if (page === 1) {
@@ -923,7 +1029,7 @@ const AddSales = () => {
                     setAccountShouldShowLastSearchResults(true);
                 }
 
-                // === NEW: Check if we found Cash in Hand account ===
+                // Cash-in-Hand detection (existing logic, unchanged)
                 if (formData.paymentMode === 'cash') {
                     const cashInHandAccount = response.data.accounts.find(account =>
                         account.name.toLowerCase().includes('cash in hand') ||
@@ -932,9 +1038,7 @@ const AddSales = () => {
 
                     if (cashInHandAccount) {
                         setCashInHandAccountId(cashInHandAccount.id);
-                        console.log('Cash in Hand account ID found via search:', cashInHandAccount.id);
                     } else {
-                        // If not found in this page, try searching specifically for it
                         try {
                             const specificSearch = await api.get('/api/retailer/accounts/search', {
                                 params: {
@@ -944,20 +1048,22 @@ const AddSales = () => {
                                     paymentMode: 'cash'
                                 }
                             });
-
                             if (specificSearch.data.success && specificSearch.data.accounts.length > 0) {
-                                const cashAccount = specificSearch.data.accounts[0];
-                                setCashInHandAccountId(cashAccount.id);
-                                console.log('Cash in Hand account ID found via specific search:', cashAccount.id);
+                                setCashInHandAccountId(specificSearch.data.accounts[0].id);
                             }
                         } catch (searchError) {
-                            console.error('Error searching for Cash in Hand account:', searchError);
+                            if (searchError.name !== 'AbortError' && searchError.name !== 'CanceledError') {
+                                console.error('Error searching for Cash in Hand account:', searchError);
+                            }
                         }
                     }
                 }
-                // === END NEW ===
             }
         } catch (error) {
+            // Swallow aborts — those are expected
+            if (error.name === 'AbortError' || error.name === 'CanceledError' || error.code === 'ERR_CANCELED') {
+                return;
+            }
             console.error('Error fetching accounts:', error);
             setNotification({
                 show: true,
@@ -965,7 +1071,10 @@ const AddSales = () => {
                 type: 'error'
             });
         } finally {
-            setIsAccountSearching(false);
+            // Only clear loading if this is still the active request
+            if (accountAbortRef.current === controller) {
+                setIsAccountSearching(false);
+            }
         }
     };
 
@@ -1163,12 +1272,44 @@ const AddSales = () => {
         return Object.keys(newErrors).length === 0;
     };
 
-    const handleAccountSearch = (e) => {
-        const searchText = e.target.value;
+    // const handleAccountSearch = (e) => {
+    //     const searchText = e.target.value;
+    //     setAccountSearchQuery(searchText);
+    //     setAccountSearchPage(1);
+
+    //     // If payment mode is cash, allow manual entry
+    //     if (formData.paymentMode === 'cash') {
+    //         setIsManualAccountEntry(true);
+    //         setFormData(prev => ({
+    //             ...prev,
+    //             accountName: searchText,
+    //             accountId: cashInHandAccountId,
+    //             accountAddress: '',
+    //             accountPan: '',
+    //             accountPhone: ''
+    //         }));
+    //     }
+
+    //     if (searchText.trim() !== '' && accountShouldShowLastSearchResults) {
+    //         setAccountShouldShowLastSearchResults(false);
+    //         setAccountLastSearchQuery('');
+    //     }
+
+    //     const timer = setTimeout(() => {
+    //         fetchAccountsFromBackend(searchText, 1);
+    //     }, 300);
+
+    //     return () => clearTimeout(timer);
+    // };
+
+    const handleAccountSearch = (value) => {
+        // AccountModalForSales passes a string, not a DOM event.
+        const searchText = typeof value === 'string' ? value : (value?.target?.value ?? '');
+
         setAccountSearchQuery(searchText);
         setAccountSearchPage(1);
 
-        // If payment mode is cash, allow manual entry
+        // If payment mode is cash, allow manual entry (keep existing behavior)
         if (formData.paymentMode === 'cash') {
             setIsManualAccountEntry(true);
             setFormData(prev => ({
@@ -1186,11 +1327,8 @@ const AddSales = () => {
             setAccountLastSearchQuery('');
         }
 
-        const timer = setTimeout(() => {
-            fetchAccountsFromBackend(searchText, 1);
-        }, 300);
-
-        return () => clearTimeout(timer);
+        // ❌ REMOVE the setTimeout(() => fetchAccountsFromBackend(searchText, 1), 300)
+        //    The debounced useEffect in Step 3 does the fetch now.
     };
 
     const handleAccountModalClose = () => {
@@ -2590,7 +2728,7 @@ const AddSales = () => {
             });
         }
     };
-    
+
     const doSaveBill = async (print, settlementOverride = null) => {
         setIsSaving(true);
         try {
@@ -4989,18 +5127,19 @@ const AddSales = () => {
                     isSearching={isAccountSearching}
                     hasMore={hasMoreAccountResults}
                     searchQuery={accountSearchQuery}
-                    onSearch={(query) => {
-                        setAccountSearchQuery(query);
-                        setAccountSearchPage(1);
-                        if (query.trim() !== '' && accountShouldShowLastSearchResults) {
-                            setAccountShouldShowLastSearchResults(false);
-                            setAccountLastSearchQuery('');
-                        }
-                        const timer = setTimeout(() => {
-                            fetchAccountsFromBackend(query, 1);
-                        }, 300);
-                        return () => clearTimeout(timer);
-                    }}
+                    onSearch={handleAccountSearch}
+                    // onSearch={(query) => {
+                    //     setAccountSearchQuery(query);
+                    //     setAccountSearchPage(1);
+                    //     if (query.trim() !== '' && accountShouldShowLastSearchResults) {
+                    //         setAccountShouldShowLastSearchResults(false);
+                    //         setAccountLastSearchQuery('');
+                    //     }
+                    //     const timer = setTimeout(() => {
+                    //         fetchAccountsFromBackend(query, 1);
+                    //     }, 300);
+                    //     return () => clearTimeout(timer);
+                    // }}
                     onLoadMore={loadMoreAccounts}
                     page={accountSearchPage}
                     onCreateAccount={() => {
@@ -5582,7 +5721,7 @@ const AddSales = () => {
                 </div>
             )} */}
 
-        {/* Account Creation Modal */}
+            {/* Account Creation Modal */}
             {showAccountCreationModal && (
                 <div
                     className="modal fade show"
